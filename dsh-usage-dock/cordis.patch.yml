@@ -1,0 +1,3 @@
+- insert:
+    - id: usage-dock
+      name: '@local/dsh-usage-dock'

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Usage & balance",
+    "description": "A bottom-right usage and balance panel. Normal sessions start expanded, while a fresh new-session page starts collapsed. Shows balance plus today's and all-time token use and estimated spend, collapses with the chat area's available width, and keeps its round toggle at the bottom-right.",
+    "detail": "docs/DETAIL.md"
+  }
+}
