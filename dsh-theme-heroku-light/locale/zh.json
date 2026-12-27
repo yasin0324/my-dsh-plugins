@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Heroku Light 主题",
-    "description": "将 Rainglow 的「Heroku Light」配色应用到 DeepSeek Harness 界面：淡紫表面、靛紫强调色，以及配套的代码高亮和终端底色。启用本插件即生效；若在设置中切换了浅色、深色或跟随系统，重新加载页面即可再次应用。关闭插件会恢复此前使用的主题。",
-    "detail": "docs/DETAIL.zh.md"
-  }
-}

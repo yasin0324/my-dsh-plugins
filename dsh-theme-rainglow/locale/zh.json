@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Rainglow 主题合集",
+    "description": "把 VS Code 的 Rainglow 全部 325 款配色（浅色、深色、高对比）移植到 DeepSeek Harness。打开 设置 → 通用 →「Rainglow 主题」即可搜索、筛选并一键应用；选择保存在本机，启动时自动恢复。默认启用精调过的 Heroku Light。在外观里选择浅色、深色或跟随系统会被尊重，重新加载后仍保持；内置外观也随时可在选择器中切回。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

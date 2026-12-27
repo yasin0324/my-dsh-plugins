@@ -1,17 +1,17 @@
 # Third-party notices
 
-## Rainglow — Heroku Light palette
+## Rainglow — 325 color themes
 
-This plugin maps color values from the **Heroku Light** theme of the Rainglow collection for Visual Studio Code.
+This plugin ports the complete theme set of **Rainglow** for Visual Studio Code to DeepSeek Harness.
 
-- Extension: `daylerees.rainglow` 1.5.2 (`themes/heroku-light.json`)
+- Extension: `daylerees.rainglow` 1.5.2 (`themes/*.json`, 325 contributed themes)
 - Project: https://github.com/rainglow/vscode
 - License: MIT
 - Copyright: Copyright 2017-18 Dayle Rees
 
-Only color values (hex/rgba literals and gradient stops) are derived from the theme file; this plugin is an independent implementation for DeepSeek Harness and is not affiliated with or endorsed by Rainglow or Dayle Rees.
+`themes.source.json` is extracted programmatically from the installed extension's `package.json` theme list and theme JSON files (`colors` and the foreground values of nine `tokenColors` scopes). `client.js` derives DeepSeek Harness design tokens from those values. This plugin is an independent implementation for DeepSeek Harness and is not affiliated with or endorsed by Rainglow or Dayle Rees.
 
-The MIT license text of Rainglow follows:
+Rainglow's MIT license text:
 
 ```
 Copyright 2017-18 Dayle Rees

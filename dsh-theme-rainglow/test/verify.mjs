@@ -1,0 +1,507 @@
+/**
+ * Offline checks for the Rainglow theme collection bundle.
+ * Run: node test/verify.mjs
+ */
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import vm from 'node:vm'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const root = path.resolve(here, '..')
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
+const source = JSON.parse(fs.readFileSync(path.join(root, 'themes.source.json'), 'utf8'))
+const overrides = JSON.parse(fs.readFileSync(path.join(root, 'src/heroku-light.overrides.json'), 'utf8'))
+const results = []
+const checks = []
+const check = (name, fn) => { checks.push({ name, fn }) }
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+const DSH_STYLES = process.env.DSH_INSTALL_DIR
+  ? path.resolve(process.env.DSH_INSTALL_DIR, '../dsh-client-ui-theme/src/styles')
+  : '/Applications/DeepSeek Harness.app/Contents/Resources/app/dsh/node_modules/@deepseek-ai/dsh-client-ui-theme/src/styles'
+
+/** Load client.js in a sandbox and return its module registration. */
+function loadBundle(storage = {}) {
+  let registration
+  const sandbox = {
+    window: {
+      __ModuleLoader__: { load(value) { registration = value } },
+      localStorage: {
+        getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null },
+        setItem(key, value) { storage[key] = String(value) },
+      },
+    },
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'client.js'), 'utf8'), sandbox, { filename: 'client.js' })
+  assert.ok(registration, 'client.js did not call window.__ModuleLoader__.load')
+  return { registration, storage }
+}
+
+/** Fake durable ui-theme settings scope (ConfigForm shape used by the plugin). */
+function makeForm(init = {}) {
+  const status = init.status ?? 'ready'
+  const form = {
+    snapshot: {
+      status,
+      value: status === 'ready' ? (init.value ?? { preference: init.preference ?? 'system', fontSize: 14 }) : undefined,
+      user: init.user,
+      base: undefined,
+      revision: 1,
+      writable: true,
+    },
+    adopters: [],
+    subscribers: [],
+    getSnapshot() { return form.snapshot },
+    subscribe(fn) {
+      form.subscribers.push(fn)
+      return () => { form.subscribers = form.subscribers.filter((item) => item !== fn) }
+    },
+    /** Publish a new host snapshot: ThemeRuntime.adopt() listeners run first, then configForms subscribers. */
+    publish(patch, { adopt = true } = {}) {
+      form.snapshot = { ...form.snapshot, ...patch, revision: form.snapshot.revision + 1 }
+      if (adopt) form.adopters.forEach((fn) => fn(form.snapshot))
+      form.subscribers.slice().forEach((fn) => fn())
+    },
+  }
+  return form
+}
+
+function makeTheme(initial = 'system') {
+  const state = { preference: initial, themes: [], listeners: [] }
+  state.themes = [
+    { id: 'light', colorScheme: 'light', tokens: {} },
+    { id: 'dark', colorScheme: 'dark', tokens: {} },
+  ]
+  const theme = {
+    state,
+    register(definition) {
+      if (definition.id === 'system') throw new Error('"system" is not registrable')
+      if (state.themes.some((item) => item.id === definition.id)) throw new Error(`theme "${definition.id}" is already registered`)
+      state.themes.push(definition)
+      let live = true
+      return () => {
+        if (!live) return
+        live = false
+        state.themes = state.themes.filter((item) => item !== definition)
+        if (state.preference === definition.id) state.preference = 'system'
+      }
+    },
+    setTheme(id) {
+      if (id !== 'system' && !state.themes.some((item) => item.id === id)) throw new Error(`theme "${id}" is not registered`)
+      if (state.preference === id) return
+      state.preference = id
+      state.listeners.forEach((listener) => listener(theme.getTheme()))
+    },
+    getTheme() {
+      return { preference: state.preference, themes: state.themes.slice(), revision: 0 }
+    },
+  }
+  return theme
+}
+
+/**
+ * Apply the plugin with a fake client context. The fake mirrors the real
+ * ThemeRuntime.adopt ordering: when a host snapshot is published, adoption
+ * resets a third-party preference to the durable built-in value BEFORE the
+ * plugin's own configForms subscriber runs.
+ */
+function mount({ storage = {}, initial = 'system', theme, form, captured = {} } = {}) {
+  const bundle = loadBundle(storage)
+  const plugin = bundle.registration.factory(() => ({
+    createElement() { return null },
+    useState(value) { return [value, () => {}] },
+    useRef(value) { return { current: value } },
+    useEffect() {},
+  }))
+  assert.equal(bundle.registration.id, pkg.name)
+  assert.ok(plugin.inject.includes('theme'))
+  const durableForm = form ?? makeForm({ preference: initial })
+  const themeService = theme ?? makeTheme(initial)
+  durableForm.adopters.push((snap) => {
+    if (snap.status !== 'ready' || !snap.value) return
+    const durable = snap.value.preference
+    if (typeof durable !== 'string') return
+    const current = themeService.state.preference
+    if (current !== durable) {
+      themeService.state.preference = durable
+      themeService.state.listeners.forEach((listener) => listener(themeService.getTheme()))
+    }
+  })
+  let effectCleanups = []
+  const ctx = {
+    theme: themeService,
+    configForms: { get(ns) { assert.equal(ns, 'ui-theme'); return durableForm } },
+    locale: {
+      dictionaries: {},
+      register(ns, dicts) { this.dictionaries[ns] = dicts; return () => {} },
+    },
+    slots: {
+      inject(key, callback) { callback(); return () => {} },
+      register(options, Component) {
+        captured.slot = { key: options.name, options, Component }
+        return () => {}
+      },
+    },
+    effect(fn) {
+      const cleanup = fn()
+      if (typeof cleanup === 'function') effectCleanups.push(cleanup)
+      return () => {}
+    },
+    on(event, listener) {
+      themeService.state.listeners.push(listener)
+      return () => { themeService.state.listeners = themeService.state.listeners.filter((item) => item !== listener) }
+    },
+  }
+  plugin.apply(ctx)
+  return {
+    bundle, plugin, theme: themeService, form: durableForm, ctx, captured, storage,
+    cleanup() { for (const fn of effectCleanups.splice(0)) fn() },
+  }
+}
+
+/* ---------------- manifest & resources ---------------- */
+
+check('package manifest and display resources', () => {
+  assert.equal(pkg.name, 'dsh-theme-rainglow')
+  assert.equal(pkg.type, 'module')
+  assert.equal(pkg.exports['./client'], './client.js')
+  assert.equal(pkg.exports['./icon'], './icon.svg')
+  assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
+  assert.equal(pkg.dsh.client.platform, 'web')
+  assert.equal(pkg.dsh.client.immediately, true)
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-theme'))
+  assert.match(pkg.engines.dsh, /^\^0\.4\.0-rc\.1$/)
+  for (const file of ['index.js', 'client.js', 'themes.source.json', 'cordis.patch.yml', 'icon.svg', 'locale/en.json', 'locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md', 'docs/preview.svg', 'README.md', 'THIRD-PARTY-NOTICES.md', 'LICENSE']) {
+    assert.ok(fs.existsSync(path.join(root, file)), `missing ${file}`)
+  }
+  const icon = fs.statSync(path.join(root, 'icon.svg'))
+  const preview = fs.statSync(path.join(root, 'docs/preview.svg'))
+  assert.ok(icon.size < 256 * 1024 && preview.size < 1024 * 1024)
+  for (const [file, detail] of [['locale/en.json', 'docs/DETAIL.md'], ['locale/zh.json', 'docs/DETAIL.zh.md']]) {
+    const meta = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')).meta
+    assert.equal(meta.detail, detail)
+    assert.ok(meta.title && meta.description)
+    const lines = fs.readFileSync(path.join(root, detail), 'utf8').trim().split('\n')
+    assert.equal(lines.length, 1)
+    assert.match(lines[0], /^!\[[^\]]+\]\(preview\.svg\)$/)
+  }
+  return 'manifest, icon, preview and en/zh metadata ok'
+})
+
+check('source corpus: 325 contributed Rainglow themes', () => {
+  assert.equal(source.themes.length, 325)
+  const ids = new Set(source.themes.map((item) => item.id))
+  assert.equal(ids.size, 325, 'ids must be unique')
+  const labels = new Set(source.themes.map((item) => item.label))
+  assert.equal(labels.size, 325, 'labels must be unique')
+  assert.equal(source.themes.filter((item) => item.scheme === 'light').length, 109)
+  assert.equal(source.themes.filter((item) => item.scheme === 'dark').length, 216)
+  assert.equal(source.themes.filter((item) => item.contrast).length, 107)
+  assert.equal(ids.has('rainglow-goldfish-contrast'), false, 'uncontributed file must be excluded')
+  const friction = source.themes.find((item) => item.id === 'rainglow-friction-light')
+  assert.equal(friction.scheme, 'light', 'friction-light must be classified by background luminance')
+  assert.equal(source.meta.extension, 'daylerees.rainglow')
+  assert.equal(source.meta.version, '1.5.2')
+  const ext = path.join(process.env.HOME || '', '.vscode/extensions/daylerees.rainglow-1.5.2/package.json')
+  if (fs.existsSync(ext)) {
+    const contributed = JSON.parse(fs.readFileSync(ext, 'utf8')).contributes.themes
+    const extIds = new Set(contributed.map((entry) => `rainglow-${path.basename(entry.path, '.json')}`))
+    assert.deepEqual([...ids].sort(), [...extIds].sort(), 'source ids must match the installed extension')
+    return '325 themes (109 light / 216 dark, 107 contrast); matches installed extension 1.5.2'
+  }
+  return '325 themes (109 light / 216 dark, 107 contrast); installed extension not present, ids checked against themes.source.json only'
+})
+
+/* ---------------- lifecycle & persistence ---------------- */
+
+check('apply registers all themes and activates Heroku Light by default', () => {
+  const captured = {}
+  const m = mount({ captured, form: makeForm({ preference: 'system' }) })
+  const ours = m.theme.state.themes.filter((item) => item.id.startsWith('rainglow-'))
+  assert.equal(ours.length, 325)
+  assert.equal(m.theme.state.preference, 'rainglow-heroku-light')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-heroku-light')
+  assert.ok(m.plugin.inject.includes('configForms'))
+  assert.equal(captured.slot.key, 'settings.general.item')
+  assert.equal(captured.slot.options.id, 'rainglow-themes')
+  assert.equal(captured.slot.options.locale, 'settings.rainglow')
+  assert.ok(m.ctx.locale.dictionaries['settings.rainglow'].zh.title)
+  const injected = captured.slot.options.inject()
+  assert.equal(typeof injected.applyTheme, 'function')
+  assert.equal(typeof injected.applyPreference, 'function')
+  return '325 registered, default rainglow-heroku-light, settings row registered'
+})
+
+check('first enable respects an explicit durable Appearance preference', () => {
+  const m = mount({ form: makeForm({ preference: 'dark', user: { preference: 'dark' } }), initial: 'dark', captured: {} })
+  assert.equal(m.theme.state.preference, 'dark', 'explicit durable dark must not be replaced by the default theme')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'dark')
+  return 'explicit user prefs are honoured; default only applies without one'
+})
+
+check('picker applies themes, persists them, and ignores unknown ids', async () => {
+  const captured = {}
+  const m = mount({ captured })
+  const injected = captured.slot.options.inject()
+  injected.applyTheme('rainglow-absent')
+  assert.equal(m.theme.state.preference, 'rainglow-absent')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-absent')
+  injected.applyTheme('rainglow-does-not-exist')
+  assert.equal(m.theme.state.preference, 'rainglow-absent')
+  injected.applyPreference('system')
+  assert.equal(m.theme.state.preference, 'system')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'system')
+  await tick()
+  injected.applyPreference('bogus')
+  assert.equal(m.theme.state.preference, 'system')
+  return 'applyTheme / applyPreference persist; invalid values are no-ops'
+})
+
+check('restart restores a saved Rainglow theme; saved built-in appearance is respected', () => {
+  const first = mount({ captured: {} })
+  first.captured.slot.options.inject().applyTheme('rainglow-absent-light')
+  const saved = first.storage['dsh.rainglow.selected']
+  const second = mount({ storage: { ...first.storage }, captured: {} })
+  assert.equal(second.theme.state.preference, 'rainglow-absent-light')
+
+  const third = mount({ storage: { 'dsh.rainglow.selected': 'dark' }, initial: 'dark', form: makeForm({ preference: 'dark' }), captured: {} })
+  assert.equal(third.theme.state.preference, 'dark', 'saved built-in preference must not be overridden')
+  return 'restores saved theme across mounts; respects saved light/dark/system'
+})
+
+check('host adoption during startup cannot overwrite the saved Rainglow theme', async () => {
+  const form = makeForm({ status: 'loading' })
+  const m = mount({ storage: { 'dsh.rainglow.selected': 'rainglow-absent-light' }, form, captured: {} })
+  assert.equal(m.theme.state.preference, 'system', 'waits for the host section instead of racing adoption')
+  form.publish({ status: 'ready', value: { preference: 'system', fontSize: 14 } })
+  assert.equal(m.theme.state.preference, 'rainglow-absent-light', 'saved theme applied after the section becomes ready')
+  await tick()
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-absent-light')
+
+  // A later settings refresh (e.g. font size) makes ThemeRuntime.adopt() reset the
+  // third-party preference to the durable built-in; the plugin must put it back.
+  form.publish({ value: { preference: 'system', fontSize: 16 } })
+  assert.equal(m.theme.state.preference, 'rainglow-absent-light', 're-asserted synchronously after host adoption')
+  await tick()
+  assert.equal(m.theme.state.preference, 'rainglow-absent-light')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-absent-light', 'built-in echo was not persisted over the choice')
+  return 'adoption reverted → plugin re-asserts; saved id intact'
+})
+
+check('choosing a built-in appearance in Settings is remembered across reload', async () => {
+  const captured = {}
+  const m = mount({ captured })
+  const injected = captured.slot.options.inject()
+  injected.applyTheme('rainglow-heroku')
+  m.theme.setTheme('light')
+  await tick()
+  assert.equal(m.storage['dsh.rainglow.selected'], 'light', 'genuine Appearance click persisted')
+  assert.equal(m.theme.state.preference, 'light')
+  m.form.publish({ value: { preference: 'light', fontSize: 14 } })
+  await tick()
+  assert.equal(m.theme.state.preference, 'light')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'light')
+  // Font-size changes after a built-in choice stay on the built-in theme.
+  m.form.publish({ value: { preference: 'light', fontSize: 15 } })
+  await tick()
+  assert.equal(m.theme.state.preference, 'light')
+  const again = mount({ storage: { ...m.storage }, form: makeForm({ preference: 'light' }), initial: 'light', captured: {} })
+  assert.equal(again.theme.state.preference, 'light')
+  return 'manual built-in choice persisted and survives host echoes'
+})
+
+check('disposal restores the previous preference without losing the saved Rainglow choice', () => {
+  const captured = {}
+  const m = mount({ initial: 'dark', form: makeForm({ preference: 'dark' }), captured })
+  const injected = captured.slot.options.inject()
+  injected.applyTheme('rainglow-heroku')
+  m.cleanup()
+  assert.equal(m.theme.state.preference, 'dark', 'previous preference restored on dispose')
+  assert.equal(m.theme.state.themes.some((item) => item.id.startsWith('rainglow-')), false, 'themes unregistered on dispose')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-heroku', 'saved Rainglow choice kept for re-enable')
+  assert.equal(m.theme.state.listeners.length, 0, 'theme listener removed')
+
+  const reenabled = mount({ storage: { ...m.storage }, form: makeForm({ preference: 'dark' }), initial: 'dark', captured: {} })
+  assert.equal(reenabled.theme.state.preference, 'rainglow-heroku', 're-enable re-applies the saved Rainglow theme')
+  return 'dispose restores dark, re-enable applies saved rainglow-heroku'
+})
+
+check('duplicate theme ids abort before any partial registration', () => {
+  const theme = makeTheme('system')
+  theme.register({ id: 'rainglow-absent', colorScheme: 'dark', tokens: {} })
+  const before = theme.state.themes.length
+  assert.throws(
+    () => mount({ theme, form: makeForm({ preference: 'system' }), captured: {} }),
+    /already registered by another plugin: rainglow-absent/,
+  )
+  assert.equal(theme.state.themes.length, before, 'no themes left registered after the conflict')
+  assert.equal(theme.state.listeners.length, 0, 'no listeners attached after the conflict')
+  return 'preflight conflict check, zero leaked registrations'
+})
+
+/* ---------------- token invariants ---------------- */
+
+function themeTokens() {
+  const m = mount({ captured: {} })
+  return new Map(m.theme.state.themes.filter((item) => item.id.startsWith('rainglow-')).map((item) => [item.id, item]))
+}
+
+function parseColor(value) {
+  const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(value)
+  if (match) {
+    const hex = match[1]
+    return {
+      r: parseInt(hex.slice(0, 2), 16),
+      g: parseInt(hex.slice(2, 4), 16),
+      b: parseInt(hex.slice(4, 6), 16),
+      a: match[2] ? parseInt(match[2], 16) / 255 : 1,
+    }
+  }
+  const rgba = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(value)
+  if (rgba) return { r: +rgba[1], g: +rgba[2], b: +rgba[3], a: rgba[4] === undefined ? 1 : +rgba[4] }
+  return null
+}
+
+function luminance(color) {
+  const c = parseColor(color)
+  const channels = [c.r, c.g, c.b].map((v) => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+function contrast(a, b) {
+  const la = luminance(a)
+  const lb = luminance(b)
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
+check('all 325 themes have a complete 180-token map with well-formed values', () => {
+  const themes = [...themeTokens().values()]
+  const required = [
+    ...(fs.existsSync(path.join(DSH_STYLES, 'design-platform.css'))
+      ? [...new Set([...fs.readFileSync(path.join(DSH_STYLES, 'design-platform.css'), 'utf8')
+        .matchAll(/(--dsw-alias-[a-z0-9-]+)\s*:/g)].map((match) => match[1]))]
+      : []),
+    ...(fs.existsSync(path.join(DSH_STYLES, 'shiki.css'))
+      ? [...new Set([...fs.readFileSync(path.join(DSH_STYLES, 'shiki.css'), 'utf8').matchAll(/(--shiki-[a-z0-9-]+)\s*:/g)].map((match) => match[1]))]
+      : []),
+  ]
+  let checkedKeys = 0
+  for (const theme of themes) {
+    const names = Object.keys(theme.tokens)
+    assert.equal(names.length, 180, `${theme.id}: expected 180 tokens, got ${names.length}`)
+    for (const name of names) {
+      const value = theme.tokens[name]
+      assert.equal(typeof value, 'string', `${theme.id} ${name}: not a string`)
+      assert.ok(value.trim().length > 0, `${theme.id} ${name}: empty`)
+      assert.ok(!/undefined|NaN|\[object/i.test(value), `${theme.id} ${name}: suspicious value ${value}`)
+      assert.ok(name.startsWith('--'), `${theme.id}: bad token name ${name}`)
+    }
+    for (const name of required) assert.ok(name in theme.tokens, `${theme.id}: missing ${name}`)
+    checkedKeys += names.length
+    for (const name of ['--dsw-alias-bg-base', '--dsw-alias-label-primary', '--dsw-alias-brand-primary', '--dsw-alias-border-l3']) {
+      assert.ok(parseColor(theme.tokens[name]), `${theme.id} ${name}: not a solid color (${theme.tokens[name]})`)
+    }
+  }
+  assert.equal(themes.length, 325)
+  return `${themes.length} themes × 180 tokens = ${checkedKeys}; ${required.length} required DSH tokens covered`
+})
+
+check('colorScheme matches the rendered background brightness', () => {
+  for (const theme of themeTokens().values()) {
+    const bg = theme.tokens['--dsw-alias-bg-base']
+    const expected = luminance(bg) > 0.4 ? 'light' : 'dark'
+    assert.equal(theme.colorScheme, expected, `${theme.id}: ${theme.colorScheme} on ${bg}`)
+  }
+  return '109 light / 216 dark, all consistent with background luminance'
+})
+
+check('Heroku Light keeps the hand-tuned override set (warn label darkened for 4.5:1)', () => {
+  const themes = themeTokens()
+  const heroku = themes.get('rainglow-heroku-light')
+  const tuned = overrides['rainglow-heroku-light']
+  assert.equal(Object.keys(tuned).length, 180)
+  assert.deepEqual(JSON.parse(JSON.stringify(heroku.tokens)), tuned, 'registered tokens must equal the hand-tuned override')
+  assert.equal(tuned['--dsw-alias-bg-base'], '#f7f7fc')
+  assert.equal(tuned['--dsw-alias-brand-primary'], '#585480')
+  assert.equal(tuned['--dsw-alias-state-warn-label'], '#966504')
+  assert.equal(tuned['--shiki-token-function'], '#b0add3')
+  return 'deep-equals the rainglow-heroku-light entry of src/heroku-light.overrides.json'
+})
+
+check('readability floors: text and control pairs across all 325 themes', () => {
+  const floors = [
+    ['--dsw-alias-label-primary', ['--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2', '--dsw-alias-bg-layer-3', '--dsw-alias-bg-overlay', '--dsw-specific-sidebar-fill'], 4.5],
+    ['--dsw-alias-label-secondary', ['--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2', '--dsw-specific-sidebar-fill'], 4.5],
+    ['--dsw-alias-label-tertiary', ['--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2', '--dsw-specific-sidebar-fill'], 3.5],
+    ['--dsw-alias-label-caption', ['--dsw-alias-bg-base'], 2.4],
+    ['--dsw-alias-label-primary-foreground', ['--dsw-alias-button-primary-fill'], 4.5],
+    ['--dsw-alias-toast-label', ['--dsw-alias-toast-bg'], 4.5],
+    ['--dsw-alias-toast-action', ['--dsw-alias-toast-bg'], 4.5],
+    ['--dsw-alias-tooltip-label', ['--dsw-alias-tooltip-bg'], 4.5],
+    ['--dsw-alias-hovercard-label-primary', ['--dsw-alias-hovercard-bg'], 4.5],
+    ['--dsw-alias-hovercard-label-secondary', ['--dsw-alias-hovercard-bg'], 4.5],
+    ['--dsw-alias-hovercard-label-tertiary', ['--dsw-alias-hovercard-bg'], 3.5],
+    ['--dsw-alias-hovercard-state-done', ['--dsw-alias-hovercard-bg'], 3.0],
+    ['--dsw-alias-hovercard-state-error', ['--dsw-alias-hovercard-bg'], 3.0],
+    ['--dsw-alias-state-business-primary', ['--dsw-alias-state-business-tertiary', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-base'], 4.5],
+    ['--dsw-alias-state-warn-label', ['--dsw-alias-state-warn-tertiary', '--dsw-alias-bg-base', '--dsw-alias-bg-layer-1'], 4.5],
+    ['--dsw-alias-label-document-preview', ['--dsw-alias-bg-document-preview'], 4.5],
+    ['--shiki-foreground', ['--dsw-alias-markdown-code-block'], 4.5],
+  ]
+  const minima = {}
+  let pairs = 0
+  for (const theme of themeTokens().values()) {
+    for (const [fgName, bgNames, min] of floors) {
+      for (const bgName of bgNames) {
+        const ratio = contrast(theme.tokens[fgName], theme.tokens[bgName])
+        const key = `${fgName} on ${bgName}`
+        minima[key] = Math.min(minima[key] ?? Infinity, ratio)
+        pairs++
+        assert.ok(ratio >= min, `${theme.id}: ${key} = ${ratio.toFixed(2)} < ${min}`)
+      }
+    }
+  }
+  const lowest = Object.entries(minima).sort((a, b) => a[1] - b[1]).slice(0, 2)
+    .map(([k, v]) => `${k.split(' on ')[0].replace('--dsw-alias-', '').replace('--shiki-', 'shiki-')} ${v.toFixed(2)}`).join(', ')
+  return `${pairs} pair checks pass; lowest: ${lowest}`
+})
+
+check('syntax palette follows each theme\'s tokenColors', () => {
+  const syntaxKeys = source.meta.syntaxKeys
+  const idx = Object.fromEntries(syntaxKeys.map((key, i) => [key, i]))
+  const themes = themeTokens()
+  for (const item of source.themes) {
+    const tokens = themes.get(item.id).tokens
+    const syn = item.s
+    assert.equal(tokens['--shiki-token-comment'], syn[idx.comment], `${item.id} comment`)
+    assert.equal(tokens['--shiki-token-string'], syn[idx.string], `${item.id} string`)
+    assert.equal(tokens['--shiki-token-keyword'], syn[idx.keyword], `${item.id} keyword`)
+    assert.equal(tokens['--shiki-token-function'], syn[idx.function], `${item.id} function`)
+    assert.equal(tokens['--shiki-token-constant'], syn[idx.constant], `${item.id} constant`)
+    assert.equal(tokens['--shiki-token-parameter'], syn[idx.parameter], `${item.id} parameter`)
+  }
+  return 'comment/string/keyword/function/constant/parameter match source for all 325 themes'
+})
+
+/* ---------------- report ---------------- */
+
+let failed = 0
+for (const { name, fn } of checks) {
+  try {
+    const detail = await fn()
+    results.push({ name, ok: true, detail })
+  } catch (error) {
+    results.push({ name, ok: false, detail: error.message })
+  }
+}
+for (const result of results) {
+  if (!result.ok) failed++
+  console.log(`${result.ok ? 'PASS' : 'FAIL'}  ${result.name}${result.detail ? ` — ${result.detail}` : ''}`)
+}
+console.log(`\n${results.length - failed}/${results.length} checks passed`)
+process.exit(failed === 0 ? 0 : 1)

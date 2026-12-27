@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Heroku Light theme",
-    "description": "Applies the Rainglow \"Heroku Light\" palette across DeepSeek Harness: lavender-tinted surfaces, indigo accents, and matching code highlighting and terminal background. The theme is active while this plugin is enabled. After choosing Light, Dark or System in Settings, reload the page to apply it again; disabling the plugin restores the theme you had before.",
-    "detail": "docs/DETAIL.md"
-  }
-}

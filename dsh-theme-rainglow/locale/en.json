@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Rainglow themes",
+    "description": "Ports all 325 Rainglow color themes (light, dark and contrast) from VS Code to DeepSeek Harness. Open Settings → General → \"Rainglow themes\" to search, filter and apply a palette; the choice is saved on this device and restored at startup. Heroku Light is active by default and keeps its hand-tuned palette. Choosing Light, Dark or System in Appearance is respected across reloads; built-in themes remain available from the picker.",
+    "detail": "docs/DETAIL.md"
+  }
+}
