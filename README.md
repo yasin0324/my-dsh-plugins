@@ -7,7 +7,7 @@
 | 插件目录 | 名称 | 说明 |
 |---|---|---|
 | [`dsh-t3-sidebar`](./dsh-t3-sidebar) | **T3 风格侧边栏** | 把会话浏览区改成“工作收件箱”：置顶、活跃、运行中、稍后提醒、已收尾、已归档分层展示，带工作区筛选、标题与消息搜索、定时贪睡、撤销和本地持久化。保留 DSH 原生外框与设置；关闭插件即恢复原生侧边栏。 |
-| [`dsh-theme-rainglow`](./dsh-theme-rainglow) | **Rainglow 主题合集** | 把 VS Code 扩展 Rainglow 1.5.2 的**全部 325 款主题**（109 浅色 / 109 深色 / 107 高对比）移植为 DSH 客户端主题。每款 180 个令牌，覆盖界面、侧栏、代码高亮、终端底色、onboarding 与 thinking 渐变；设置 → 通用 提供可搜索/筛选的主题选择器，选择持久化并跨重启恢复，默认应用手工精调的 Heroku Light。 |
+| [`dsh-theme-rainglow`](./dsh-theme-rainglow) | **Rainglow 主题合集** | 把 VS Code 扩展 Rainglow 1.5.2 的**全部 325 款主题**（109 浅色 / 109 深色 / 107 高对比）移植为 DSH 客户端主题。每款 180 个令牌，覆盖界面、侧栏、代码高亮、终端底色、onboarding 与 thinking 渐变；设置 → 通用 提供可搜索/筛选的主题选择器，点选即时换肤且面板保持展开，方便连续试色对比；选择持久化并跨重启恢复，默认应用手工精调的 Heroku Light。 |
 
 > 早期单独发布的 `dsh-theme-heroku-light` 已并入 `dsh-theme-rainglow`（其 180 个精调令牌作为 Heroku Light 的覆盖集原样保留），不再单独提供，避免主题 id 冲突。
 
@@ -51,7 +51,7 @@ my-dsh-plugins/
     ├── locale/{en,zh}.json        # 插件管理器标题、描述、详情指针
     ├── docs/                      # DETAIL.md / DETAIL.zh.md / preview.svg（16:9 示意）
     ├── icon.svg                   # 36×36 原创图标（五色颜料点调色盘）
-    ├── test/verify.mjs            # 离线校验（15/15）
+    ├── test/verify.mjs            # 离线校验（16/16）
     ├── README.md                  # 使用说明、映射原理、重建方法、已知边界
     ├── THIRD-PARTY-NOTICES.md     # Rainglow 的 MIT 许可与署名
     └── LICENSE
@@ -76,7 +76,7 @@ node --check client.js && node --check index.js
 node test/verify.mjs
 ```
 
-当前主题插件的离线校验结果：**15/15 通过**——清单与显示资源、325 款主题语料与扩展一致性、注册与默认 Heroku Light、尊重宿主显式内置外观偏好、选择器应用与持久化、重启恢复、启动时宿主 `adopt()` 竞态下不覆盖保存的 Rainglow 选择、外观里手动切内置外观被记住、关闭插件恢复原偏好且不丢保存选择、重复主题 id 预检零泄漏、325×180 令牌完整与格式、明暗与底色亮度一致、Heroku Light 精调覆盖、17 组文字/控件对比度下限（10,400 次配对）、语法色与源 `tokenColors` 一致。
+当前主题插件的离线校验结果：**16/16 通过**——清单与显示资源、325 款主题语料与扩展一致性、注册与默认 Heroku Light、尊重宿主显式内置外观偏好、选择器应用与持久化、重启恢复、启动时宿主 `adopt()` 竞态下不覆盖保存的 Rainglow 选择、外观里手动切内置外观被记住、关闭插件恢复原偏好且不丢保存选择、重复主题 id 预检零泄漏、选择器点选后保持展开且 Esc 收起并归还焦点、325×180 令牌完整与格式、明暗与底色亮度一致、Heroku Light 精调覆盖、17 组文字/控件对比度下限（10,400 次配对）、语法色与源 `tokenColors` 一致。
 
 ## 许可
 

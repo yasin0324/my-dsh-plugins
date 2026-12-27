@@ -559,7 +559,7 @@ window.__ModuleLoader__.load({
       dark: 'Dark',
       contrast: 'Contrast',
       noResults: 'No matching themes',
-      footer: '{shown} of {total} themes shown · applies instantly · Esc closes',
+      footer: '{shown} of {total} themes shown · click to try on · stays open · Esc closes',
       listAria: 'Rainglow theme list',
       optionsAria: 'Rainglow theme options',
       activeHint: 'Active',
@@ -583,7 +583,7 @@ window.__ModuleLoader__.load({
       dark: '深色',
       contrast: '高对比',
       noResults: '没有匹配的主题',
-      footer: '显示 {shown} / {total} 款 · 点击即时生效 · Esc 关闭',
+      footer: '显示 {shown} / {total} 款 · 点击即时换肤 · 面板保持展开 · Esc 收起',
       listAria: 'Rainglow 主题列表',
       optionsAria: 'Rainglow 主题选项',
       activeHint: '当前',
@@ -682,6 +682,7 @@ window.__ModuleLoader__.load({
       var filter = filterState[0];
       var setFilter = filterState[1];
       var pickerRef = React.useRef(null);
+      var listRef = React.useRef(null);
       var restoreFocus = React.useRef(false);
 
       React.useEffect(function () {
@@ -689,6 +690,17 @@ window.__ModuleLoader__.load({
           restoreFocus.current = false;
           if (pickerRef.current) pickerRef.current.focus();
         }
+      }, [open]);
+
+      React.useEffect(function () {
+        if (!open || !listRef.current) return;
+        var list = listRef.current;
+        var selected = list.querySelector('.rail-option.is-selected');
+        if (!selected) return;
+        var listRect = list.getBoundingClientRect();
+        var itemRect = selected.getBoundingClientRect();
+        if (itemRect.top < listRect.top) list.scrollTop -= (listRect.top - itemRect.top) + 4;
+        else if (itemRect.bottom > listRect.bottom) list.scrollTop += (itemRect.bottom - listRect.bottom) + 4;
       }, [open]);
 
       var activeTheme = THEME_BY_ID[preference];
@@ -705,14 +717,10 @@ window.__ModuleLoader__.load({
       });
 
       function choose(id) {
-        restoreFocus.current = true;
         props.applyTheme(id);
-        setOpen(false);
       }
       function chooseBuiltin(value) {
-        restoreFocus.current = true;
         props.applyPreference(value);
-        setOpen(false);
       }
       function onKeyDown(event) {
         if (event.key === 'Escape') {
@@ -791,7 +799,7 @@ window.__ModuleLoader__.load({
           ),
           filtered.length === 0
             ? h('div', { className: 'rail-empty', role: 'status' }, t('noResults'))
-            : h('div', { className: 'rail-list', role: 'group', 'aria-label': t('listAria') }, filtered.map(function (item) {
+            : h('div', { ref: listRef, className: 'rail-list', role: 'group', 'aria-label': t('listAria') }, filtered.map(function (item) {
               var selected = preference === item.id;
               return h('button', {
                 key: item.id,

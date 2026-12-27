@@ -101,6 +101,59 @@ function makeTheme(initial = 'system') {
   return theme
 }
 
+/** Minimal React stand-in: builds an element tree and records hook state writes. */
+function createFakeReact() {
+  const react = {
+    states: [], calls: [], index: 0, refIndex: 0, refs: [], effects: [], focused: 0,
+    createElement(type, props) {
+      const element = { type, props: props || {}, children: Array.prototype.slice.call(arguments, 2) }
+      if (props && props.ref) props.ref.current = { focus() { react.focused++ } }
+      return element
+    },
+    useState(initial) {
+      const index = react.index++
+      const value = index < react.states.length ? react.states[index] : (typeof initial === 'function' ? initial() : initial)
+      return [value, function (next) { react.calls.push([index, next]) }]
+    },
+    useRef(initial) {
+      const index = react.refIndex++
+      if (!(index in react.refs)) react.refs[index] = { current: initial }
+      return react.refs[index]
+    },
+    useEffect(fn, deps) { react.effects.push({ fn, deps }) },
+  }
+  return react
+}
+
+function collectElements(node, out) {
+  if (node == null || typeof node === 'boolean') return
+  if (Array.isArray(node)) { node.forEach((child) => collectElements(child, out)); return }
+  if (typeof node !== 'object') return
+  if (typeof node.type === 'string') out.push(node)
+  if (node.children) collectElements(node.children, out)
+}
+
+/** Invoke the registered Settings row component with the fake React runtime. */
+function renderRow(m, states, keepRefs = false) {
+  const react = m.react
+  react.states = states.slice()
+  react.index = 0
+  react.refIndex = 0
+  if (!keepRefs) react.refs = []
+  react.effects = []
+  react.calls = []
+  const injected = m.captured.slot.options.inject()
+  const dict = m.ctx.locale.dictionaries['settings.rainglow'].zh
+  const t = (key, params) => {
+    let text = dict[key] ?? key
+    if (params) text = text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match))
+    return text
+  }
+  const props = Object.assign({ t, useTheme: (selector) => selector(m.theme.getTheme()) }, injected)
+  const tree = m.captured.slot.Component(props)
+  return { tree, react }
+}
+
 /**
  * Apply the plugin with a fake client context. The fake mirrors the real
  * ThemeRuntime.adopt ordering: when a host snapshot is published, adoption
@@ -109,12 +162,11 @@ function makeTheme(initial = 'system') {
  */
 function mount({ storage = {}, initial = 'system', theme, form, captured = {} } = {}) {
   const bundle = loadBundle(storage)
-  const plugin = bundle.registration.factory(() => ({
-    createElement() { return null },
-    useState(value) { return [value, () => {}] },
-    useRef(value) { return { current: value } },
-    useEffect() {},
-  }))
+  const react = createFakeReact()
+  const plugin = bundle.registration.factory((name) => {
+    assert.equal(name, 'react')
+    return react
+  })
   assert.equal(bundle.registration.id, pkg.name)
   assert.ok(plugin.inject.includes('theme'))
   const durableForm = form ?? makeForm({ preference: initial })
@@ -156,7 +208,7 @@ function mount({ storage = {}, initial = 'system', theme, form, captured = {} } 
   }
   plugin.apply(ctx)
   return {
-    bundle, plugin, theme: themeService, form: durableForm, ctx, captured, storage,
+    bundle, plugin, react, theme: themeService, form: durableForm, ctx, captured, storage,
     cleanup() { for (const fn of effectCleanups.splice(0)) fn() },
   }
 }
@@ -339,6 +391,43 @@ check('duplicate theme ids abort before any partial registration', () => {
   assert.equal(theme.state.themes.length, before, 'no themes left registered after the conflict')
   assert.equal(theme.state.listeners.length, 0, 'no listeners attached after the conflict')
   return 'preflight conflict check, zero leaked registrations'
+})
+
+check('picker stays open after choosing; Esc closes and returns focus to the picker', () => {
+  const m = mount({ captured: {} })
+  const first = renderRow(m, [true, '', 'all'])
+  const elements = []
+  collectElements(first.tree, elements)
+  const options = elements.filter((el) => el.type === 'button' && String(el.props.className || '').includes('rail-option'))
+  assert.equal(options.length, 325, 'all 325 theme buttons render')
+  const target = options.find((el) => el.props.key === 'rainglow-allure-light')
+  assert.ok(target, 'Allure Light option is present')
+  target.props.onClick()
+  assert.equal(m.theme.state.preference, 'rainglow-allure-light')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-allure-light')
+  assert.equal(first.react.calls.some(([state]) => state === 0), false, 'choosing a theme must not close the panel')
+
+  const builtin = elements.find((el) => el.type === 'button' && String(el.props.className || '').includes('rail-builtin-btn'))
+  assert.ok(builtin)
+  builtin.props.onClick()
+  assert.equal(m.theme.state.preference, 'system')
+  assert.equal(first.react.calls.some(([state]) => state === 0), false, 'built-in appearance buttons keep the panel open too')
+
+  // Reopen state, press Escape: panel closes and focus returns to the picker button.
+  const second = renderRow(m, [true, '', 'all'])
+  const secondElements = []
+  collectElements(second.tree, secondElements)
+  const panel = secondElements.find((el) => el.props.id === 'dsh-rainglow-panel')
+  assert.ok(panel && typeof panel.props.onKeyDown === 'function')
+  let prevented = false
+  let stopped = false
+  panel.props.onKeyDown({ key: 'Escape', preventDefault() { prevented = true }, stopPropagation() { stopped = true } })
+  assert.ok(prevented && stopped)
+  assert.ok(second.react.calls.some(([state, value]) => state === 0 && value === false), 'Escape closes the panel')
+  const third = renderRow(m, [false, '', 'all'], true)
+  for (const effect of third.react.effects) effect.fn()
+  assert.ok(third.react.focused >= 1, 'focus returned to the picker button after closing')
+  return 'option click keeps panel open; Escape closes and restores focus'
 })
 
 /* ---------------- token invariants ---------------- */

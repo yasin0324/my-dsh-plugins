@@ -34,9 +34,9 @@
 2. 点击按钮展开面板：
    - **搜索框**：输入 `heroku`、`light`、`contrast`、`dracula` 等即时过滤（匹配名称与 id，忽略大小写）；
    - **筛选**：全部 325 / 浅色 109 / 深色 109 / 高对比 107；
-   - **主题列表**：每行 5 色色卡 + 名称 + 当前标记 + 高对比徽标 + 浅色/深色标签；点击立即应用并收起面板；
-   - **内置外观**：跟随系统 / 浅色 / 深色 三个小按钮，可随时退出 Rainglow 主题；
-   - 面板内按 **Esc** 关闭并把键盘焦点移回选择按钮。
+   - **主题列表**：每行 5 色色卡 + 名称 + 当前标记 + 高对比徽标 + 浅色/深色标签；**点击立即应用但面板保持展开**，可以一款一款连续点选、当场比较效果（滚动位置保持）；
+   - **内置外观**：跟随系统 / 浅色 / 深色 三个小按钮，可随时退出 Rainglow 主题（同样保持面板展开，方便继续对比）；
+   - 再次点击右侧选择按钮或按 **Esc** 才收起面板；按 Esc 收起时键盘焦点自动回到选择按钮；重新展开时会自动滚动到当前主题所在行。
 3. 选择即时生效并自动保存；下次启动 DSH 时自动恢复。
 
 ### 行为表（含宿主 `adopt()` 竞态处理）
@@ -47,7 +47,7 @@ DSH 的 `ui-theme` 设置是异步加载的，而且每次宿主设置快照刷�
 |---|---|
 | 启动时宿主设置尚未加载（`status: loading`） | 先注册 325 款主题但不抢设主题；等 `ui-theme` 首个 `ready` 快照（宿主完成 adopt）后再按保存值应用 |
 | 首次启用、本机无保存记录 | 若宿主 `ui-theme` 的 `user` 层已有显式 `preference`（你之前在 外观 里亲手选过浅色/深色/跟随系统）→ 尊重它并记住；否则应用 `rainglow-heroku-light` |
-| 在 Rainglow 选择器里选主题 | `desired = id`，写 `localStorage`，`ctx.theme.setTheme(id)` 即时生效 |
+| 在 Rainglow 选择器里选主题 | `desired = id`，写 `localStorage`，`ctx.theme.setTheme(id)` 即时生效；面板不收起，可连续试色，仅再次点击选择按钮或按 Esc 收起 |
 | 在 Rainglow 选择器里点内置外观 | `desired = 内置值`，写 `localStorage` 并调用 `setTheme`（宿主同步持久化） |
 | 在 设置 → 外观 点 浅色 / 深色 / 跟随系统 | 视为真实用户选择：微任务里确认偏好仍停在该内置值后写入 `localStorage`；重载后保持内置，插件不抢回 |
 | 宿主设置快照刷新导致 `adopt()` 把偏好重置为内置值 | 插件的 `configForms` 订阅者在同一次同步流程里发现 `desired` 仍是 Rainglow 主题，立即 `setTheme(desired)` 放回；延迟写入检查看到偏好已恢复，不会把内置回退误存成用户选择 |
@@ -108,7 +108,7 @@ cd ~/Desktop/my-dsh-plugins/dsh-theme-rainglow
 node test/verify.mjs
 ```
 
-结果 **15/15 通过**：
+结果 **16/16 通过**：
 
 ```
 PASS  package manifest and display resources — manifest, icon, preview and en/zh metadata ok
@@ -121,6 +121,7 @@ PASS  host adoption during startup cannot overwrite the saved Rainglow theme —
 PASS  choosing a built-in appearance in Settings is remembered across reload
 PASS  disposal restores the previous preference without losing the saved Rainglow choice
 PASS  duplicate theme ids abort before any partial registration — zero leaked registrations
+PASS  picker stays open after choosing; Esc closes and returns focus to the picker — option click keeps panel open; Escape closes and restores focus
 PASS  all 325 themes have a complete 180-token map with well-formed values — 58,500 values; 146 required DSH tokens covered
 PASS  colorScheme matches the rendered background brightness — 109 light / 216 dark
 PASS  Heroku Light keeps the hand-tuned override set (warn label darkened for 4.5:1)
@@ -128,7 +129,7 @@ PASS  readability floors: text and control pairs across all 325 themes — 10,40
 PASS  syntax palette follows each theme's tokenColors — six core scopes match source for all 325 themes
 ```
 
-测试用沙箱加载真实 `client.js`，用假 `theme` / `configForms` / `slots` 服务模拟真实 `ThemeRuntime.adopt()` 的先后顺序（宿主 adopt 先于插件设置订阅者），跑通注册、切换、持久化、宿主回退恢复、内置外观点击、关闭恢复、重复 id 预检等流程；并逐主题检查 180 个令牌与 17 组文字/控件对比度下限（共 10,400 次配对检查）。实机 UI 渲染（选择器外观、滚动、悬停、屏幕阅读器播报）因本机未授予屏幕录制权限未能截图核验，以安装后的实际窗口为准。
+测试用沙箱加载真实 `client.js`，用假 `theme` / `configForms` / `slots` 服务模拟真实 `ThemeRuntime.adopt()` 的先后顺序（宿主 adopt 先于插件设置订阅者），跑通注册、切换、持久化、宿主回退恢复、内置外观点击、关闭恢复、重复 id 预检、选择器点选后保持展开与 Esc 收起归还焦点等流程；并逐主题检查 180 个令牌与 17 组文字/控件对比度下限（共 10,400 次配对检查）。实机 UI 渲染（选择器外观、滚动、悬停、屏幕阅读器播报）因本机未授予屏幕录制权限未能截图核验，以安装后的实际窗口为准。
 
 ## 已知边界
 
@@ -153,7 +154,7 @@ PASS  syntax palette follows each theme's tokenColors — six core scopes match 
 | `src/heroku-light.overrides.json` | Heroku Light 手工精调的 180 令牌（`{ "rainglow-heroku-light": { … } }`） |
 | `themes.source.json` | 从 Rainglow 1.5.2 提取的紧凑语料（325 主题 × 130 色值 + 9 语法色） |
 | `tools/extract-source.mjs`、`tools/build-client.mjs` | 语料提取与客户端打包脚本 |
-| `test/verify.mjs` | 15 项离线校验 |
+| `test/verify.mjs` | 16 项离线校验 |
 | `locale/en.json`、`locale/zh.json` | 插件标题、描述、详情文档指针 |
 | `docs/DETAIL*.md`、`docs/preview.svg` | 详情页单图（16:9、无文字、无脚本） |
 | `icon.svg` | 原创图标：带五色颜料点的调色盘 |
