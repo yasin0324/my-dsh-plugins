@@ -6,7 +6,7 @@
 
 | 插件目录 | 名称 | 说明 |
 |---|---|---|
-| [`dsh-t3-sidebar`](./dsh-t3-sidebar) | **T3 风格侧边栏** | 把会话浏览区改成“工作收件箱”：置顶、活跃、运行中、稍后提醒、已收尾、已归档分层展示，带工作区筛选、标题与消息搜索、定时贪睡、撤销和本地持久化。保留 DSH 原生外框与设置；关闭插件即恢复原生侧边栏。 |
+| [`dsh-project-inbox`](./dsh-project-inbox) | **项目收件箱** | 把会话浏览区改成按工作区归组的项目文件夹：置顶会话在上，活跃会话收进可折叠项目文件夹，已收尾会话默认折叠在底部；支持稍后提醒、已归档、工作区筛选、标题与消息搜索、撤销和本地持久化。保留 DSH 原生外框与设置；关闭插件即恢复原生侧边栏。 |
 | [`dsh-theme-rainglow`](./dsh-theme-rainglow) | **Rainglow 主题合集** | 把 VS Code 扩展 Rainglow 1.5.2 的**全部 325 款主题**（109 浅色 / 109 深色 / 107 高对比）移植为 DSH 客户端主题。每款 180 个令牌，覆盖界面、侧栏、代码高亮、终端底色、onboarding 与 thinking 渐变；设置 → 通用 提供可搜索/筛选的主题选择器，点选即时换肤且面板保持展开，方便连续试色对比；选择持久化并跨重启恢复，默认应用手工精调的 Heroku Light。 |
 | [`dsh-theme-synthwave`](./dsh-theme-synthwave) | **Synthwave 主题合集** | 把本机 Synthwave 系 VS Code 主题搬进 DSH：Synthwave x Fluoromachine（及霓虹发光变体）、SynthWave '84（及 Neon Dreams 变体）、SynthWave '84 Blues、Synthwave x Fluoromachine & epic animations，共 6 款暗色主题。设置 → 通用 提供 6 张常驻预览卡片，点击即时换肤、无需展开收起；支持与 Rainglow 包同时启用（最近一次选择生效，新启用未点选前不抢主题）与宿主回退保护。 |
 

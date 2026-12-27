@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Project inbox",
+    "description": "Turns the left session browser into project-grouped folders: pinned sessions stay above, active sessions live in collapsible workspace folders, and settled sessions rest in a collapsed shelf below. Includes snoozing, archived sessions, workspace filtering, title and message search, undo, and browser-local settle/snooze state. Disabling the plugin restores DSH's built-in sidebar.",
+    "detail": "docs/DETAIL.md"
+  }
+}
