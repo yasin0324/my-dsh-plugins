@@ -85,13 +85,9 @@ dsh-project-inbox:state:v1
 
 ## 安装
 
-该目录位于自定义插件仓库：
+在 DSH 的 **插件（Plugins）** 页面选择 **添加插件 / Add plugin**，填入 `github:yasin0324/dsh-project-inbox`（也可填本机克隆目录的绝对路径）并启用。插件要求 `engines.dsh: ^0.4.0-rc.1`。
 
-```text
-/Users/guoguoguo/Desktop/my-dsh-plugins/dsh-project-inbox
-```
-
-在 DSH 的 **插件（Plugins）** 页面选择 **添加插件 / Add plugin**，填入上述绝对路径并启用。插件要求 `engines.dsh: ^0.4.0-rc.1`。
+命令行等价写法：`dsh plugin --profile <profile> add github:yasin0324/dsh-project-inbox`。
 
 ## 文件
 
@@ -110,7 +106,7 @@ dsh-project-inbox:state:v1
 ## 验证
 
 ```bash
-cd /Users/guoguoguo/Desktop/my-dsh-plugins/dsh-project-inbox
+cd dsh-project-inbox   # 本仓库根目录
 node --check client.js && node --check index.js
 node test/verify.mjs
 ```

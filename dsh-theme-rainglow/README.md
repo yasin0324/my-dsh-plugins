@@ -20,11 +20,11 @@
 
 ## 安装
 
-已在本机 desktop profile 通过插件管理器安装（链接到本目录），无需重复操作。手动安装：
-
-1. 打开 DSH 的 **插件（Plugins）** 页面
-2. **添加插件 / Add plugin**，目标填本目录绝对路径：`/Users/guoguoguo/Desktop/my-dsh-plugins/dsh-theme-rainglow`
+1. 打开 DSH 的 **插件（Plugins）** 页面，选择 **添加插件 / Add plugin**
+2. 目标填 `github:yasin0324/dsh-theme-rainglow`（也可填本机克隆目录的绝对路径）
 3. 确认插件列表里的 **Rainglow 主题合集** 已启用
+
+命令行等价写法：`dsh plugin --profile <profile> add github:yasin0324/dsh-theme-rainglow`。
 
 > 旧的 `dsh-theme-heroku-light` 与本插件注册的主题 id 有重叠，二者只能启用其一；合集已包含并改进它，本机已卸载旧插件并从仓库移除。若检测到任何 id 已被其他插件占用，本插件会在注册任何主题之前直接报错，不会留下半注册状态。
 
@@ -99,7 +99,7 @@ DSH 的 `ui-theme` 设置是异步加载的，而且每次宿主设置快照刷�
 仓库已提交生成产物 `client.js` 与 `themes.source.json`，直接使用不需要构建。要改映射或升级 Rainglow 时：
 
 ```bash
-cd ~/Desktop/my-dsh-plugins/dsh-theme-rainglow
+cd dsh-theme-rainglow   # 本仓库根目录
 # 1) （可选）从本机 VS Code 的 Rainglow 扩展重新提取源调色板 -> themes.source.json
 node tools/extract-source.mjs ~/.vscode/extensions/daylerees.rainglow-1.5.2
 # 2) 把 src/client.template.js + themes.source.json + src/heroku-light.overrides.json 合成 client.js
@@ -115,7 +115,7 @@ node test/verify.mjs
 ## 验证
 
 ```bash
-cd ~/Desktop/my-dsh-plugins/dsh-theme-rainglow
+cd dsh-theme-rainglow   # 本仓库根目录
 node test/verify.mjs
 ```
 

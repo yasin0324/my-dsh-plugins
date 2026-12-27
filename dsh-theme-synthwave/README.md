@@ -19,11 +19,11 @@
 
 ## 安装
 
-已在本机 desktop profile 通过插件管理器安装（链接到本目录），无需重复操作。手动安装：
-
-1. 打开 DSH 的 **插件（Plugins）** 页面
-2. **添加插件 / Add plugin**，目标填本目录绝对路径：`/Users/guoguoguo/Desktop/my-dsh-plugins/dsh-theme-synthwave`
+1. 打开 DSH 的 **插件（Plugins）** 页面，选择 **添加插件 / Add plugin**
+2. 目标填 `github:yasin0324/dsh-theme-synthwave`（也可填本机克隆目录的绝对路径）
 3. 确认插件列表里的 **Synthwave 主题合集** 已启用
+
+命令行等价写法：`dsh plugin --profile <profile> add github:yasin0324/dsh-theme-synthwave`。
 
 要求 `engines.dsh: ^0.4.0-rc.1`（当前运行版本 0.4.0-rc.1）。旧的主题卡 id 与其他插件不冲突；若检测到重复 id，会在注册任何主题前报错并保持未激活。
 
@@ -100,7 +100,7 @@ DSH 的 `ui-theme` 设置异步加载，且每次宿主设置快照刷新（改�
 仓库已提交生成产物 `client.js` 与提取的 `themes.source.json`，使用不需要构建。要改配色或升级主题：
 
 ```bash
-cd ~/Desktop/my-dsh-plugins/dsh-theme-synthwave
+cd dsh-theme-synthwave   # 本仓库根目录
 # 1) 从本机已安装的四个 VS Code 扩展重新提取（JSONC 注释/尾随逗号自动处理）
 node tools/extract-source.mjs
 # 2) 编辑 src/palettes.mjs 后合成 client.js（约 74 KiB）
@@ -116,7 +116,7 @@ node test/verify.mjs
 ## 验证
 
 ```bash
-cd ~/Desktop/my-dsh-plugins/dsh-theme-synthwave
+cd dsh-theme-synthwave   # 本仓库根目录
 node test/verify.mjs
 ```
 
