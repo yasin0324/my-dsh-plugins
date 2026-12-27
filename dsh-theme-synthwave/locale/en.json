@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Synthwave themes",
+    "description": "Ports the Synthwave VS Code family to DeepSeek Harness: Synthwave x Fluoromachine, SynthWave '84, SynthWave '84 Blues, Synthwave x Fluoromachine & epic animations, plus two Neon Glow variants with glowing panels and headings. Open Settings → General → \"Synthwave themes\": six preview cards stay visible, and one click switches instantly for easy side-by-side comparison. The choice is saved on this device. Safe beside the Rainglow pack: the most recently clicked pack wins, and a newly enabled pack stays passive while another pack owns the theme until you click one of its cards.",
+    "detail": "docs/DETAIL.md"
+  }
+}

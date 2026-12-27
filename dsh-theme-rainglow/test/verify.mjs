@@ -33,6 +33,8 @@ function loadBundle(storage = {}) {
         setItem(key, value) { storage[key] = String(value) },
       },
     },
+    setTimeout,
+    clearTimeout,
   }
   vm.runInNewContext(fs.readFileSync(path.join(root, 'client.js'), 'utf8'), sandbox, { filename: 'client.js' })
   assert.ok(registration, 'client.js did not call window.__ModuleLoader__.load')
@@ -58,10 +60,12 @@ function makeForm(init = {}) {
       form.subscribers.push(fn)
       return () => { form.subscribers = form.subscribers.filter((item) => item !== fn) }
     },
+    /** Run ThemeRuntime.adopt() listeners against the current snapshot. */
+    adoptNow() { form.adopters.forEach((fn) => fn(form.snapshot)) },
     /** Publish a new host snapshot: ThemeRuntime.adopt() listeners run first, then configForms subscribers. */
     publish(patch, { adopt = true } = {}) {
       form.snapshot = { ...form.snapshot, ...patch, revision: form.snapshot.revision + 1 }
-      if (adopt) form.adopters.forEach((fn) => fn(form.snapshot))
+      if (adopt) form.adoptNow()
       form.subscribers.slice().forEach((fn) => fn())
     },
   }
@@ -275,6 +279,7 @@ check('apply registers all themes and activates Heroku Light by default', () => 
   assert.equal(ours.length, 325)
   assert.equal(m.theme.state.preference, 'rainglow-heroku-light')
   assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-heroku-light')
+  assert.equal(m.storage['dsh.theme.family'], 'dsh-theme-rainglow')
   assert.ok(m.plugin.inject.includes('configForms'))
   assert.equal(captured.slot.key, 'settings.general.item')
   assert.equal(captured.slot.options.id, 'rainglow-themes')
@@ -290,6 +295,7 @@ check('first enable respects an explicit durable Appearance preference', () => {
   const m = mount({ form: makeForm({ preference: 'dark', user: { preference: 'dark' } }), initial: 'dark', captured: {} })
   assert.equal(m.theme.state.preference, 'dark', 'explicit durable dark must not be replaced by the default theme')
   assert.equal(m.storage['dsh.rainglow.selected'], 'dark')
+  assert.equal(m.storage['dsh.theme.family'], 'builtin')
   return 'explicit user prefs are honoured; default only applies without one'
 })
 
@@ -300,11 +306,13 @@ check('picker applies themes, persists them, and ignores unknown ids', async () 
   injected.applyTheme('rainglow-absent')
   assert.equal(m.theme.state.preference, 'rainglow-absent')
   assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-absent')
+  assert.equal(m.storage['dsh.theme.family'], 'dsh-theme-rainglow')
   injected.applyTheme('rainglow-does-not-exist')
   assert.equal(m.theme.state.preference, 'rainglow-absent')
   injected.applyPreference('system')
   assert.equal(m.theme.state.preference, 'system')
   assert.equal(m.storage['dsh.rainglow.selected'], 'system')
+  assert.equal(m.storage['dsh.theme.family'], 'builtin')
   await tick()
   injected.applyPreference('bogus')
   assert.equal(m.theme.state.preference, 'system')
@@ -329,6 +337,7 @@ check('host adoption during startup cannot overwrite the saved Rainglow theme', 
   assert.equal(m.theme.state.preference, 'system', 'waits for the host section instead of racing adoption')
   form.publish({ status: 'ready', value: { preference: 'system', fontSize: 14 } })
   assert.equal(m.theme.state.preference, 'rainglow-absent-light', 'saved theme applied after the section becomes ready')
+  assert.equal(m.storage['dsh.theme.family'], 'dsh-theme-rainglow')
   await tick()
   assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-absent-light')
 
@@ -350,6 +359,7 @@ check('choosing a built-in appearance in Settings is remembered across reload', 
   m.theme.setTheme('light')
   await tick()
   assert.equal(m.storage['dsh.rainglow.selected'], 'light', 'genuine Appearance click persisted')
+  assert.equal(m.storage['dsh.theme.family'], 'builtin')
   assert.equal(m.theme.state.preference, 'light')
   m.form.publish({ value: { preference: 'light', fontSize: 14 } })
   await tick()
@@ -373,11 +383,72 @@ check('disposal restores the previous preference without losing the saved Raingl
   assert.equal(m.theme.state.preference, 'dark', 'previous preference restored on dispose')
   assert.equal(m.theme.state.themes.some((item) => item.id.startsWith('rainglow-')), false, 'themes unregistered on dispose')
   assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-heroku', 'saved Rainglow choice kept for re-enable')
+  assert.equal(m.storage['dsh.theme.family'], 'builtin', 'ownership released on dispose (previous was a built-in preference)')
+  assert.ok(Number(m.storage['dsh.theme.resume.rainglow']) > 0, 'resume stamp written for hot reload')
   assert.equal(m.theme.state.listeners.length, 0, 'theme listener removed')
 
   const reenabled = mount({ storage: { ...m.storage }, form: makeForm({ preference: 'dark' }), initial: 'dark', captured: {} })
-  assert.equal(reenabled.theme.state.preference, 'rainglow-heroku', 're-enable re-applies the saved Rainglow theme')
-  return 'dispose restores dark, re-enable applies saved rainglow-heroku'
+  assert.equal(reenabled.theme.state.preference, 'rainglow-heroku', 'immediate re-enable / hot reload re-applies the saved Raiglow theme')
+  assert.equal(reenabled.storage['dsh.theme.family'], 'dsh-theme-rainglow')
+  assert.equal(reenabled.storage['dsh.theme.resume.rainglow'], '')
+
+  const stale = { ...m.storage, 'dsh.theme.family': 'dsh-theme-synthwave', 'dsh.theme.resume.rainglow': String(Date.now() - 10000) }
+  const passive = mount({ storage: stale, form: makeForm({ preference: 'system' }), captured: {} })
+  assert.equal(passive.theme.state.preference, 'system', 'stale resume stamp must not reclaim ownership')
+  assert.equal(stale['dsh.theme.family'], 'dsh-theme-synthwave')
+  return 'dispose restores dark + releases ownership; resume window re-applies; stale stamp stays passive'
+})
+
+check('deferred adopt after a host ui-theme write (font change) does not surrender ownership', async () => {
+  const captured = {}
+  const m = mount({ captured, form: makeForm({ preference: 'system' }) })
+  captured.slot.options.inject().applyTheme('rainglow-heroku')
+  // Host snapshot arrives while ThemeRuntime has its own write pending: its adopt() is deferred.
+  m.form.publish({ value: { preference: 'system', fontSize: 15 } }, { adopt: false })
+  assert.equal(m.theme.state.preference, 'rainglow-heroku', 'theme still active while the host write is pending')
+  // The write settles; ThemeRuntime.adopt() now resets to the durable built-in and emits theme/change with NO form notification.
+  m.form.adoptNow()
+  assert.equal(m.theme.state.preference, 'rainglow-heroku', 're-asserted after the deferred adopt')
+  await tick()
+  assert.equal(m.theme.state.preference, 'rainglow-heroku')
+  assert.equal(m.storage['dsh.rainglow.selected'], 'rainglow-heroku', 'built-in echo was not persisted')
+  assert.equal(m.storage['dsh.theme.family'], 'dsh-theme-rainglow', 'ownership was not surrendered')
+  return 'pending write → deferred adopt reset → re-assert; saved & family intact'
+})
+
+check('dispose hands ownership to the other pack when the restored previous theme belongs to it', () => {
+  const theme = makeTheme('system')
+  theme.state.themes.push({ id: 'synthwave-blues', colorScheme: 'dark', tokens: {} })
+  theme.state.preference = 'synthwave-blues'
+  const storage = { 'dsh.rainglow.selected': 'rainglow-heroku-light', 'dsh.theme.family': 'dsh-theme-synthwave' }
+  const captured = {}
+  const m = mount({ theme, storage, form: makeForm({ preference: 'system' }), captured })
+  assert.equal(m.theme.state.preference, 'synthwave-blues', 'passive while the other pack owns the theme')
+  captured.slot.options.inject().applyTheme('rainglow-heroku')
+  assert.equal(m.theme.state.preference, 'rainglow-heroku')
+  assert.equal(storage['dsh.theme.family'], 'dsh-theme-rainglow')
+  m.cleanup()
+  assert.equal(m.theme.state.preference, 'synthwave-blues', 'previous other-pack theme restored')
+  assert.equal(storage['dsh.theme.family'], 'dsh-theme-synthwave', 'ownership handed to the pack whose theme was restored')
+  assert.ok(Number(storage['dsh.theme.resume.rainglow']) > 0)
+  return 'restored other-pack theme → family handed back to dsh-theme-synthwave'
+})
+
+check('stays passive while another theme pack owns the active theme', async () => {
+  const storage = { 'dsh.rainglow.selected': 'rainglow-heroku-light', 'dsh.theme.family': 'dsh-theme-synthwave' }
+  const m = mount({ storage, form: makeForm({ preference: 'system' }), initial: 'system', captured: {} })
+  assert.equal(m.theme.state.preference, 'system', 'non-owning pack must not steal the active theme')
+  assert.equal(storage['dsh.theme.family'], 'dsh-theme-synthwave')
+  m.form.publish({ value: { preference: 'system', fontSize: 16 } })
+  await tick()
+  assert.equal(m.theme.state.preference, 'system', 'non-owning pack must not re-assert after host adoption')
+  const injected = m.captured.slot.options.inject()
+  injected.applyTheme('rainglow-absent')
+  assert.equal(m.theme.state.preference, 'rainglow-absent')
+  assert.equal(storage['dsh.theme.family'], 'dsh-theme-rainglow')
+  m.form.publish({ value: { preference: 'system', fontSize: 17 } })
+  assert.equal(m.theme.state.preference, 'rainglow-absent', 'ownership taken back by an explicit pick')
+  return 'other pack passive; picker reclaims ownership'
 })
 
 check('duplicate theme ids abort before any partial registration', () => {

@@ -1,0 +1,47 @@
+{
+  "name": "dsh-theme-synthwave",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Six Synthwave dark themes for DeepSeek Harness: Synthwave x Fluoromachine, SynthWave '84, SynthWave '84 Blues, Synthwave x Fluoromachine & epic animations, plus two Neon Glow variants.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "themes.source.json",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yasin0324/my-dsh-plugins.git",
+    "directory": "dsh-theme-synthwave"
+  },
+  "homepage": "https://github.com/yasin0324/my-dsh-plugins/tree/main/dsh-theme-synthwave",
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  }
+}

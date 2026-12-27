@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Synthwave 主题合集",
+    "description": "把 Synthwave 系 VS Code 主题移植到 DeepSeek Harness：Synthwave x Fluoromachine、SynthWave '84、SynthWave '84 Blues、Synthwave x Fluoromachine & epic animations 四款原版，外加霓虹发光变体（发光面板与标题）。打开 设置 → 通用 →「Synthwave 主题」，6 张预览卡片常驻，点击即换肤，方便逐款对比；选择保存在本机。与 Rainglow 主题合集可同时启用：谁最近被点选谁生效；已有其他主题包生效时本包新启用不会自动抢主题，点任意卡片才接管。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

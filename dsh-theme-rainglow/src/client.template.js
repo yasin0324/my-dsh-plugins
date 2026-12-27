@@ -844,6 +844,52 @@ window.__ModuleLoader__.load({
       return typeof id === 'string' && id.indexOf(THEME_PREFIX) === 0 && !!THEME_BY_ID[id];
     }
 
+    /* Shared ownership key: the most recently selected theme pack owns the active
+     * third-party theme and is the only one that re-asserts it after host adoption. */
+    var FAMILY_KEY = 'dsh.theme.family';
+    var FAMILY_ID = 'dsh-theme-rainglow';
+    var RESUME_KEY = 'dsh.theme.resume.rainglow';
+    var RESUME_WINDOW_MS = 2000;
+
+    function readFamily() {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return null;
+        return window.localStorage.getItem(FAMILY_KEY);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function writeFamily(value) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return;
+        window.localStorage.setItem(FAMILY_KEY, value);
+      } catch (error) { /* storage unavailable: ownership lasts for this page only */ }
+    }
+
+    function writeResume(value) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return;
+        window.localStorage.setItem(RESUME_KEY, value);
+      } catch (error) { /* storage unavailable */ }
+    }
+
+    function readResume() {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return 0;
+        return Number(window.localStorage.getItem(RESUME_KEY) || 0) || 0;
+      } catch (error) {
+        return 0;
+      }
+    }
+
+    function familyOfTheme(id) {
+      if (typeof id !== 'string') return null;
+      if (id.indexOf('rainglow-') === 0) return FAMILY_ID;
+      if (id.indexOf('synthwave-') === 0) return 'dsh-theme-synthwave';
+      return null;
+    }
+
     var DICTIONARIES = { zh: DICT_ZH, en: DICT_EN, ja: DICT_EN, es: DICT_EN, fr: DICT_EN, de: DICT_EN, ru: DICT_EN, pt: DICT_EN };
 
     return {
@@ -867,6 +913,8 @@ window.__ModuleLoader__.load({
           var initialised = false;
           var restoring = false;
           var changeSeq = 0;
+          var adoptEchoPending = false;
+          var adoptEchoTimer = null;
           var disposers = [];
           var offTheme = null;
           var offForm = null;
@@ -893,21 +941,38 @@ window.__ModuleLoader__.load({
           }
 
           function planFromForm() {
+            var snap = form.getSnapshot();
+            var fam = readFamily();
+            /* Hot reload (or a very quick re-enable) right after this pack disposed while owning the theme. */
+            if (fam !== FAMILY_ID && saved && isOurTheme(saved)) {
+              var stamp = readResume();
+              if (stamp > 0 && Date.now() - stamp < RESUME_WINDOW_MS) return saved;
+            }
+            if (fam === FAMILY_ID) {
+              if (saved && isOurTheme(saved)) return saved;
+              if (saved && builtin(saved)) return saved;
+              return DEFAULT_THEME_ID;
+            }
+            if (fam) return null; /* built-in or another theme pack owns the theme: stay passive until the picker is used */
+            /* No family recorded yet (first run, or upgrading from the single-pack build). */
             if (saved && isOurTheme(saved)) return saved;
             if (saved && builtin(saved)) return saved;
-            /* No saved choice on this device: respect an explicit durable Appearance preference. */
-            var snap = form.getSnapshot();
-            var user = snap.user;
-            var durable = snap.value && snap.value.preference;
-            if (user && typeof user === 'object' && Object.prototype.hasOwnProperty.call(user, 'preference') && builtin(user.preference)) {
-              return builtin(durable) ? durable : user.preference;
+            if (saved === null || saved === undefined) {
+              /* No saved choice on this device: respect an explicit durable Appearance preference. */
+              var user = snap.user;
+              var durable = snap.value && snap.value.preference;
+              if (user && typeof user === 'object' && Object.prototype.hasOwnProperty.call(user, 'preference') && builtin(user.preference)) {
+                return builtin(durable) ? durable : user.preference;
+              }
+              return DEFAULT_THEME_ID;
             }
-            return DEFAULT_THEME_ID;
+            return null;
           }
 
           function applyChoice(target) {
             desired = target;
-            if (isOurTheme(target) || builtin(target)) writeSaved(target);
+            if (isOurTheme(target)) { writeSaved(target); writeFamily(FAMILY_ID); writeResume(''); }
+            else if (builtin(target)) { writeSaved(target); writeFamily('builtin'); }
             if (theme.getTheme().preference !== target) {
               try { theme.setTheme(target); } catch (error) { /* registered built-in or our theme */ }
             }
@@ -919,24 +984,37 @@ window.__ModuleLoader__.load({
             if (!initialised) {
               if (snap.status === 'loading') return;
               initialised = true;
-              applyChoice(planFromForm());
+              var plan = planFromForm();
+              if (plan !== null) applyChoice(plan);
+              else if (saved && (isOurTheme(saved) || builtin(saved))) desired = saved;
               return;
             }
             var current = theme.getTheme().preference;
-            if (desired && isOurTheme(desired)) {
+            if (readFamily() === FAMILY_ID && desired && isOurTheme(desired)) {
               /* ThemeRuntime.adopt() resets third-party themes to the durable built-in
                * value whenever the ui-theme section refreshes (including font changes).
-               * Put the user's Rainglow choice back on top. */
+               * Put the user's Rainglow choice back on top only while this pack owns the theme. */
               if (current !== desired) {
                 try { theme.setTheme(desired); } catch (error) { /* our theme is registered */ }
+              } else {
+                /* The host snapshot changed while our third-party theme is still active. ThemeRuntime
+                 * queues its own ui-theme writes (font size/family) and defers adopt() until they
+                 * settle; that later adopt() resets the preference and emits theme/change WITHOUT
+                 * another configForms notification. Remember the echo so the listener re-asserts. */
+                adoptEchoPending = true;
+                if (adoptEchoTimer) clearTimeout(adoptEchoTimer);
+                adoptEchoTimer = setTimeout(function () { adoptEchoPending = false; adoptEchoTimer = null; }, RESUME_WINDOW_MS);
               }
               return;
             }
             var durable = snap.value && snap.value.preference;
+            var fam = readFamily();
             if (builtin(current) && builtin(durable) && durable === current && current !== desired) {
-              /* The durable Appearance preference changed elsewhere (or was adopted): follow it. */
-              desired = current;
-              writeSaved(current);
+              /* Durable Appearance preference changed elsewhere (or was adopted) with no pack owning it. */
+              if (fam === 'builtin' || fam === null || fam === undefined) {
+                desired = current;
+                writeSaved(current);
+              }
             }
           }
 
@@ -953,9 +1031,19 @@ window.__ModuleLoader__.load({
             if (isOurTheme(next)) {
               desired = next;
               writeSaved(next);
+              if (readFamily() !== FAMILY_ID) writeFamily(FAMILY_ID);
               return;
             }
             if (!builtin(next)) return;
+            if (adoptEchoPending) {
+              /* Deferred adopt() after one of the host's own ui-theme writes (e.g. font size). */
+              adoptEchoPending = false;
+              if (adoptEchoTimer) { clearTimeout(adoptEchoTimer); adoptEchoTimer = null; }
+              if (readFamily() === FAMILY_ID && desired && isOurTheme(desired) && theme.getTheme().preference !== desired) {
+                try { theme.setTheme(desired); } catch (error) { /* our theme is registered */ }
+              }
+              return;
+            }
             /* A genuine Appearance click keeps the theme on `next`. A host adoption is
              * followed synchronously by syncFromForm() re-asserting the saved Rainglow
              * theme, so only persist `next` when it still stands after that stack. */
@@ -964,6 +1052,8 @@ window.__ModuleLoader__.load({
               if (theme.getTheme().preference !== next) return;
               desired = next;
               writeSaved(next);
+              var fam = readFamily();
+              if (fam === FAMILY_ID || fam === 'builtin' || fam === null || fam === undefined) writeFamily('builtin');
             });
           });
 
@@ -972,12 +1062,15 @@ window.__ModuleLoader__.load({
               if (!THEME_BY_ID[id]) return;
               desired = id;
               writeSaved(id);
+              writeFamily(FAMILY_ID);
+              writeResume('');
               if (theme.getTheme().preference !== id) theme.setTheme(id);
             },
             applyPreference: function (value) {
               if (!builtin(value)) return;
               desired = value;
               writeSaved(value);
+              writeFamily('builtin');
               if (theme.getTheme().preference !== value) theme.setTheme(value);
             },
           };
@@ -986,6 +1079,8 @@ window.__ModuleLoader__.load({
             controller = null;
             restoring = true;
             changeSeq++;
+            adoptEchoPending = false;
+            if (adoptEchoTimer) { clearTimeout(adoptEchoTimer); adoptEchoTimer = null; }
             if (offTheme) { try { offTheme(); } catch (error) { /* already removed */ } }
             if (offForm) { try { offForm(); } catch (error) { /* already removed */ } }
             var current = theme.getTheme().preference;
@@ -993,12 +1088,21 @@ window.__ModuleLoader__.load({
             for (var i = disposers.length - 1; i >= 0; i--) {
               try { disposers[i](); } catch (error) { /* already withdrawn */ }
             }
-            if (oursActive && previous !== current) {
-              var live = theme.getTheme().themes;
-              var valid = builtin(previous) || live.some(function (item) { return item.id === previous; });
-              if (valid) {
-                try { theme.setTheme(previous); } catch (error) { /* previous theme was withdrawn meanwhile */ }
+            if (oursActive) {
+              if (previous !== current) {
+                var live = theme.getTheme().themes;
+                var valid = builtin(previous) || live.some(function (item) { return item.id === previous; });
+                if (valid) {
+                  try { theme.setTheme(previous); } catch (error) { /* previous theme was withdrawn meanwhile */ }
+                }
               }
+              /* Release ownership on disable: hand it to the pack that owned the restored theme,
+               * or to built-in appearance. A short resume stamp lets a hot reload (same pack
+               * re-applied within RESUME_WINDOW_MS) reclaim its saved theme without a click. */
+              var nextFamily = familyOfTheme(previous);
+              if (nextFamily === FAMILY_ID) nextFamily = 'builtin';
+              writeFamily(nextFamily || 'builtin');
+              writeResume(String(Date.now()));
             }
             restoring = false;
           };
