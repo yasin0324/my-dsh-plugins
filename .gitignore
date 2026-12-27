@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# dependencies & build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+*.tgz
+
+# logs & local env
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.env
+.env.*
+!.env.example
+
+# editors / local tooling
+.idea/
+.vscode/
+*.swp
+.pnpm-store/
