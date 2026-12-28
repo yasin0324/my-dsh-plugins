@@ -566,18 +566,11 @@ check('all 325 themes have a complete 185-token map with well-formed values', ()
     for (const name of ['--dsw-alias-bg-base', '--dsw-alias-label-primary', '--dsw-alias-brand-primary', '--dsw-alias-border-l3']) {
       assert.ok(parseColor(theme.tokens[name]), `${theme.id} ${name}: not a solid color (${theme.tokens[name]})`)
     }
-    /* macOS windowed frosted glass: theme-hued tint translucent enough to show vibrancy, opaque enough to keep the hue. */
-    const fill = parseColor(theme.tokens['--dsw-specific-sidebar-fill'])
-    const tint = parseColor(theme.tokens['--dsw-specific-sidebar-tint'])
-    assert.ok(tint, `${theme.id}: sidebar tint must parse`)
-    assert.deepEqual([tint.r, tint.g, tint.b], [fill.r, fill.g, fill.b], `${theme.id}: tint must use the sidebar fill hue`)
-    assert.ok(tint.a >= 0.80 && tint.a <= 0.92, `${theme.id}: tint alpha ${tint.a} must stay in the frosted-glass window 0.80..0.92`)
-    for (const [wash, clear] of [['--dsw-specific-sidebar-wash-top', '--dsw-specific-sidebar-wash-top-clear'], ['--dsw-specific-sidebar-wash-bottom', '--dsw-specific-sidebar-wash-bottom-clear']]) {
-      const w = parseColor(theme.tokens[wash])
-      const c = parseColor(theme.tokens[clear])
-      assert.ok(w.a > 0.05 && w.a <= 0.20, `${theme.id}: ${wash} alpha ${w.a} must be a subtle wash`)
-      assert.equal(c.a, 0, `${theme.id}: ${clear} must be transparent`)
-      assert.deepEqual([w.r, w.g, w.b], [c.r, c.g, c.b], `${theme.id}: ${wash} must fade its own color to transparent`)
+    /* macOS windowed sidebar: opaque tint equal to the fullscreen sidebar fill, no vibrancy washes. */
+    assert.equal(theme.tokens['--dsw-specific-sidebar-tint'], theme.tokens['--dsw-specific-sidebar-fill'], `${theme.id}: sidebar tint must equal the opaque sidebar fill`)
+    assert.equal(parseColor(theme.tokens['--dsw-specific-sidebar-tint']).a, 1, `${theme.id}: sidebar tint must be opaque`)
+    for (const wash of ['--dsw-specific-sidebar-wash-top', '--dsw-specific-sidebar-wash-top-clear', '--dsw-specific-sidebar-wash-bottom', '--dsw-specific-sidebar-wash-bottom-clear']) {
+      assert.equal(theme.tokens[wash], 'rgba(0, 0, 0, 0)', `${theme.id}: ${wash} must be transparent`)
     }
   }
   assert.equal(themes.length, 325)

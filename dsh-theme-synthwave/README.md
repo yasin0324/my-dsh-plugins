@@ -89,7 +89,7 @@ DSH 的 `ui-theme` 设置异步加载，且每次宿主设置快照刷新（改�
 | `gitDecoration` / `editorGutter` / 主题霓虹调色板 | 成功（青/绿）、错误（红/粉）、警告（黄）、完成（紫）、链接 |
 | `tokenColors` 的 comment / string / number / constant / keyword / function / variable / tag / link 作用域 | 11 个 `--shiki-*` 令牌，以及 JSON 树、引用卡片颜色 |
 
-- **macOS 窗口态毛玻璃侧栏**：6 款主题都是深色，`--dsw-specific-sidebar-tint` = 侧栏底色 90% 不透明（保留 10% 原生 vibrancy 模糊透光，深紫/深青侧栏不会被浅色或米色壁纸提亮、染色）；`--dsw-specific-sidebar-wash-top` = `mix(sidebar-fill, 主强调色, 55%)` α 0.14 渐隐到透明，`--dsw-specific-sidebar-wash-bottom` = `mix(sidebar-fill, 霓虹强调色, 55%)` α 0.10 渐隐到透明。窗口态因此有一层与主题同色系的霓虹毛玻璃感，全屏时仍是纯色 `sidebar-fill`。
+- **macOS 窗口态侧栏**：每款主题的 `--dsw-specific-sidebar-tint` 等于不透明的侧栏底色（`--dsw-specific-sidebar-fill`），4 个 `--dsw-specific-sidebar-wash-*` 为 `rgba(0, 0, 0, 0)`。这样在 macOS 非全屏时侧栏列不会透出桌面壁纸的毛玻璃色，窗口态与全屏保持同一深紫/深青侧栏色。
 
 **对原主题颜色的小幅可读性调整**（均记录在案）：
 

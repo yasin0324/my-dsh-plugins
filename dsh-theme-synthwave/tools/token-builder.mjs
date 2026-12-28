@@ -350,16 +350,12 @@ export function makeTokens(p) {
   T['--dsw-menu-surface-fill'] = alpha(L1, 0.86)
   T['--dsw-specific-menu'] = alpha(L1, 0.94)
   T['--dsw-specific-sidebar-fill'] = sidebarFill
-  /* macOS windowed sidebar frosted glass: theme-dominant translucent tint (dark themes 90%)
-   * plus soft neon accent washes folding into the native vibrancy blur. */
-  const glassLight = luminance(sidebarFill) > 0.4
-  const glassWashTop = mix(sidebarFill, accentStrong, 0.55)
-  const glassWashBottom = mix(sidebarFill, p.neon, 0.55)
-  T['--dsw-specific-sidebar-tint'] = alpha(sidebarFill, glassLight ? 0.82 : 0.90)
-  T['--dsw-specific-sidebar-wash-top'] = alpha(glassWashTop, glassLight ? 0.16 : 0.14)
-  T['--dsw-specific-sidebar-wash-top-clear'] = alpha(glassWashTop, 0)
-  T['--dsw-specific-sidebar-wash-bottom'] = alpha(glassWashBottom, 0.10)
-  T['--dsw-specific-sidebar-wash-bottom-clear'] = alpha(glassWashBottom, 0)
+  /* macOS windowed sidebar: opaque tint matching the fullscreen fill, no vibrancy washes. */
+  T['--dsw-specific-sidebar-tint'] = sidebarFill
+  T['--dsw-specific-sidebar-wash-top'] = 'rgba(0, 0, 0, 0)'
+  T['--dsw-specific-sidebar-wash-top-clear'] = 'rgba(0, 0, 0, 0)'
+  T['--dsw-specific-sidebar-wash-bottom'] = 'rgba(0, 0, 0, 0)'
+  T['--dsw-specific-sidebar-wash-bottom-clear'] = 'rgba(0, 0, 0, 0)'
   T['--dsw-specific-sidebar-nav-item-active'] = sidebarActive
   T['--dsw-specific-sidebar-nav-item-active-accent'] = sidebarActiveAccent
   T['--dsw-specific-sidebar-right-flash'] = p.neon
