@@ -455,13 +455,18 @@ window.__ModuleLoader__.load({
       T['--dsw-menu-surface-fill'] = alpha(LIGHT ? mix(BG, WHITE, 0.35) : L1, LIGHT ? 0.82 : 0.78);
       T['--dsw-specific-menu'] = alpha(LIGHT ? mix(BG, WHITE, 0.35) : L1, 0.94);
       T['--dsw-specific-sidebar-fill'] = sidebarFill;
-      /* macOS windowed sidebar: keep the tint opaque and the washes empty so the sidebar
-       * matches the fullscreen fill instead of letting the desktop vibrancy wallpaper bleed through. */
-      T['--dsw-specific-sidebar-tint'] = sidebarFill;
-      T['--dsw-specific-sidebar-wash-top'] = 'rgba(0, 0, 0, 0)';
-      T['--dsw-specific-sidebar-wash-top-clear'] = 'rgba(0, 0, 0, 0)';
-      T['--dsw-specific-sidebar-wash-bottom'] = 'rgba(0, 0, 0, 0)';
-      T['--dsw-specific-sidebar-wash-bottom-clear'] = 'rgba(0, 0, 0, 0)';
+      /* macOS windowed sidebar frosted glass: a theme-dominant translucent tint (82% light /
+       * 90% dark) lets the native vibrancy blur show through without letting the desktop
+       * wallpaper hijack the hue, plus soft theme-accent washes at the top and bottom. */
+      var glassLight = luminance(sidebarFill) > 0.4;
+      var glassTintAlpha = glassLight ? 0.82 : 0.90;
+      var glassWashTop = mix(sidebarFill, accentStrong, 0.55);
+      var glassWashBottom = mix(sidebarFill, accent, 0.55);
+      T['--dsw-specific-sidebar-tint'] = alpha(sidebarFill, glassTintAlpha);
+      T['--dsw-specific-sidebar-wash-top'] = alpha(glassWashTop, glassLight ? 0.16 : 0.14);
+      T['--dsw-specific-sidebar-wash-top-clear'] = alpha(glassWashTop, 0);
+      T['--dsw-specific-sidebar-wash-bottom'] = alpha(glassWashBottom, 0.10);
+      T['--dsw-specific-sidebar-wash-bottom-clear'] = alpha(glassWashBottom, 0);
       T['--dsw-specific-sidebar-nav-item-active'] = sidebarActive;
       T['--dsw-specific-sidebar-nav-item-active-accent'] = sidebarActiveAccent;
       T['--dsw-specific-sidebar-right-flash'] = accentStrong;

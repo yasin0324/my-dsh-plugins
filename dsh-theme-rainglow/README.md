@@ -10,7 +10,7 @@
 |---|---|
 | 主题数 | **325** = 109 款浅色 + 109 款深色 + 107 款高对比（Contrast） |
 | 主题 id | `rainglow-<文件名>`，例如 `rainglow-heroku-light`、`rainglow-absent`、`rainglow-absent-contrast` |
-| 每款令牌 | **185** 个：146 个 `--dsw-alias-*`（135 个 DSH 声明 + 7 个组件直读别名 + 4 个 onboarding 别名）、23 个 `--dsw-specific-*`/菜单表面（含 5 个 macOS 窗口态侧栏令牌：不透明 `sidebar-tint` + 4 个透明 wash）、11 个 `--shiki-*`、5 个渐变与思考渐淡值 |
+| 每款令牌 | **185** 个：146 个 `--dsw-alias-*`（135 个 DSH 声明 + 7 个组件直读别名 + 4 个 onboarding 别名）、23 个 `--dsw-specific-*`/菜单表面（含 5 个 macOS 窗口态毛玻璃侧栏令牌：主题色 tint + 4 个强调色 wash）、11 个 `--shiki-*`、5 个渐变与思考渐淡值 |
 | 明暗判定 | 按 `editor.background` 相对亮度计算，不盲信文件里的 `type`（`friction-light.json` 标成 `dark` 但底色为白，已正确归为浅色） |
 | 选择界面 | 设置 → 通用 → **Rainglow 主题**：可搜索、按 全部/浅色/深色/高对比 筛选、点击即时生效；原生按钮列表 + `aria-pressed`，Esc 关闭并把焦点还给选择按钮 |
 | 持久化 | 选择写入 `localStorage`（本包键 `dsh.rainglow.selected`，主题家族归属键 `dsh.theme.family`），启动时恢复；在 设置 → 外观 里选择 浅色/深色/跟随系统 也会被记住，不会在重载或宿主设置刷新后被抢回 |
@@ -91,8 +91,12 @@ DSH 的 `ui-theme` 设置是异步加载的，而且每次宿主设置快照刷�
 - 文字阶梯：主文字在 **底色、三层抬升表面、overlay、侧栏** 六种表面上都保证 ≥ 4.5:1；次级文字在底色/抬升表面/侧栏 ≥ 4.5:1；三级文字在同样表面 ≥ 3.5:1；说明文字 ≥ 2.8:1（`ensureContrastOn` 只在不足时向黑/白微调，不改变原色相）。
 - 控件与状态对：`state-business-primary`（用于高亮筛选胶囊文字、当前标记、焦点环）在其 `state-business-tertiary` 浅底及抬升表面/底色上 ≥ 4.5:1；`state-warn-label` 在警告浅底、底色、抬升表面上 ≥ 4.5:1；主按钮/Toast 文字在强调色上 ≥ 4.5:1；Toast 动作文字 ≥ 4.5:1；hovercard/tooltip 白字 ≥ 4.5:1（深墨表面 `surfaceForWhite` 保证白字 ≥ 7:1）；文件预览文字与代码正文各 ≥ 4.5:1。
 - 遮罩、滚动条、diff 底色、卡片、插画、菜单表面、气泡、onboarding 四段渐变、thinking 渐淡均由锚点混色/加透明度生成；按钮、开关、状态色直接取原主题。
-- **Heroku Light 例外**：不走通用映射，使用 `src/heroku-light.overrides.json` 中手工精调的 185 个令牌（原 180 个中仅 `--dsw-alias-state-warn-label` 为让 11px 高对比徽标达到 4.5:1 由 `#c48405` 调深为 `#966504`，其余 179 个逐字节沿用；另新增 5 个 macOS 窗口态侧栏令牌：`--dsw-specific-sidebar-tint` = `#e4e4f5`，4 个 wash 为透明）。
-- **macOS 窗口态侧栏（非全屏）**：DSH 在 macOS 非全屏时把侧栏列做成透出桌面毛玻璃，背景由 `--dsw-specific-sidebar-tint` 与上下 wash 渐变组成（全屏时才盖不透明的 `--dsw-specific-sidebar-fill`）。若只改 `sidebar-fill`，窗口态会透出壁纸导致颜色发灰/发黄。本插件给每款主题把 `--dsw-specific-sidebar-tint` 设为与 `sidebar-fill` 相同的不透明颜色，并把 `--dsw-specific-sidebar-wash-top/-top-clear/-bottom/-bottom-clear` 全部置为 `rgba(0, 0, 0, 0)`，因此窗口态与全屏侧栏颜色一致。
+- **Heroku Light 例外**：不走通用映射，使用 `src/heroku-light.overrides.json` 中手工精调的 185 个令牌（原 180 个中仅 `--dsw-alias-state-warn-label` 为让 11px 高对比徽标达到 4.5:1 由 `#c48405` 调深为 `#966504`，其余 179 个逐字节沿用；另新增 5 个 macOS 窗口态毛玻璃侧栏令牌：tint `rgba(228, 228, 245, 0.82)`、top wash `rgba(151, 149, 181, 0.16)` → 透明、bottom wash `rgba(169, 166, 206, 0.10)` → 透明）。
+- **macOS 窗口态毛玻璃侧栏（非全屏）**：DSH 在 macOS 非全屏时把侧栏列做成透出桌面 vibrancy 的毛玻璃，背景由 `--dsw-specific-sidebar-tint` 与上下 wash 渐变叠加（全屏时才盖不透明的 `--dsw-specific-sidebar-fill`）。若只改 `sidebar-fill`，窗口态会透出壁纸导致颜色发灰/发黄。本插件给每款主题设置「主题色主导的半透明玻璃」：
+  - `--dsw-specific-sidebar-tint` = 侧栏底色、浅色主题 82% 不透明 / 深色主题 90% 不透明（保留 10–18% 的原生模糊壁纸透光，但色相由主题主导，不再被壁纸染成米黄/橄榄色；深色主题取 90% 以免被浅色壁纸提亮）；
+  - `--dsw-specific-sidebar-wash-top` = `mix(sidebar-fill, 主强调色, 55%)`，浅色主题 α 0.16 / 深色 0.14，向下渐隐到透明（`...-top-clear` 为同色 α 0）；
+  - `--dsw-specific-sidebar-wash-bottom` = `mix(sidebar-fill, 次强调色, 55%)`，α 0.10，向上渐隐到透明（`...-bottom-clear` 为同色 α 0）。
+  这样窗口态保留毛玻璃的柔和透光与主题强调色的上下光晕，文字仍落在接近 `sidebar-fill` 的底色上；全屏时仍然是纯色 `sidebar-fill`。
 - 主题 `colorScheme` 取 `editor.background` 亮度判定，交给 DSH 的 `theme.register` 切换明/暗底层属性；令牌以内联 CSS 变量写到 `body`，不替换任何 DSH 组件或样式表。
 
 ## 重新构建

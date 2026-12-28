@@ -180,10 +180,10 @@
     "--shiki-token-string-expression": "#6daf36",
     "--shiki-token-punctuation": "#1b1b24",
     "--shiki-token-link": "#585480",
-    "--dsw-specific-sidebar-tint": "#e4e4f5",
-    "--dsw-specific-sidebar-wash-top": "rgba(0, 0, 0, 0)",
-    "--dsw-specific-sidebar-wash-top-clear": "rgba(0, 0, 0, 0)",
-    "--dsw-specific-sidebar-wash-bottom": "rgba(0, 0, 0, 0)",
-    "--dsw-specific-sidebar-wash-bottom-clear": "rgba(0, 0, 0, 0)"
+    "--dsw-specific-sidebar-tint": "rgba(228, 228, 245, 0.82)",
+    "--dsw-specific-sidebar-wash-top": "rgba(151, 149, 181, 0.16)",
+    "--dsw-specific-sidebar-wash-top-clear": "rgba(151, 149, 181, 0)",
+    "--dsw-specific-sidebar-wash-bottom": "rgba(169, 166, 206, 0.1)",
+    "--dsw-specific-sidebar-wash-bottom-clear": "rgba(169, 166, 206, 0)"
   }
 }
