@@ -50,7 +50,7 @@ entries.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 
 for (const entry of entries) {
   const count = Object.keys(entry.tokens).length
-  const expected = entry.glow ? 184 : 180
+  const expected = entry.glow ? 189 : 185
   if (count !== expected) throw new Error(`${entry.id}: expected ${expected} tokens, got ${count}`)
 }
 

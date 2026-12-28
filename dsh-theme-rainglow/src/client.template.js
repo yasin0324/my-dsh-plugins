@@ -455,6 +455,13 @@ window.__ModuleLoader__.load({
       T['--dsw-menu-surface-fill'] = alpha(LIGHT ? mix(BG, WHITE, 0.35) : L1, LIGHT ? 0.82 : 0.78);
       T['--dsw-specific-menu'] = alpha(LIGHT ? mix(BG, WHITE, 0.35) : L1, 0.94);
       T['--dsw-specific-sidebar-fill'] = sidebarFill;
+      /* macOS windowed sidebar: keep the tint opaque and the washes empty so the sidebar
+       * matches the fullscreen fill instead of letting the desktop vibrancy wallpaper bleed through. */
+      T['--dsw-specific-sidebar-tint'] = sidebarFill;
+      T['--dsw-specific-sidebar-wash-top'] = 'rgba(0, 0, 0, 0)';
+      T['--dsw-specific-sidebar-wash-top-clear'] = 'rgba(0, 0, 0, 0)';
+      T['--dsw-specific-sidebar-wash-bottom'] = 'rgba(0, 0, 0, 0)';
+      T['--dsw-specific-sidebar-wash-bottom-clear'] = 'rgba(0, 0, 0, 0)';
       T['--dsw-specific-sidebar-nav-item-active'] = sidebarActive;
       T['--dsw-specific-sidebar-nav-item-active-accent'] = sidebarActiveAccent;
       T['--dsw-specific-sidebar-right-flash'] = accentStrong;

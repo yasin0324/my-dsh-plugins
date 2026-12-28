@@ -15,7 +15,7 @@
 | `synthwave-blues` | SynthWave '84 Blues | `sabrsorensen.synthwave-blues@0.1.21` | `#002335` | 蓝色变体：深青底、蓝 `#7ed0ff` 变量、金黄/橙/粉语法色 |
 | `synthwave-epic` | Synthwave x Fluoromachine & epic animations | `thecodemonkey.synthwave-x-fluoromachine-epic-animations@1.4.13` | `#262335` | Fluoromachine 语法配色 + SynthWave '84 的底色；**仅移植配色**，原扩展的 80 年代转场动画 CSS 未移植 |
 
-所有主题均为 `colorScheme: 'dark'`，每款覆盖 180 个 DSH 主题令牌（发光变体另加 4 个霓虹阴影令牌，共 184 个）。
+所有主题均为 `colorScheme: 'dark'`，每款覆盖 185 个 DSH 主题令牌（含 5 个 macOS 窗口态侧栏令牌），发光变体另加 4 个霓虹阴影令牌，共 189 个。
 
 ## 安装
 
@@ -65,7 +65,7 @@ DSH 的 `ui-theme` 设置异步加载，且每次宿主设置快照刷新（改�
 
 原版 SynthWave '84 的「Neon Dreams」是扩展通过 Custom CSS 注入整页发光，Fluoromachine 的发光 CSS 同理，DSH 里无法照搬。本插件提供**受控的 DSH 原生实现**，只在你选中发光变体时生效：
 
-1. **令牌层**（存在主题自身 184 个令牌里）：
+1. **令牌层**（存在主题自身 189 个令牌里）：
    - 主按钮 / 品牌 / Toast 底色改为亮霓虹（Fluoromachine：`#fc199a`；SynthWave '84：`#ff7edb`），文字改用深墨色（`#12061f` / `#160a24`）保证 ≥ 4.5:1；悬停为更亮的同色系（`#ff5ccf` / `#ffa8e8`）。
    - 信息按钮 / 发送按钮改为亮青（`#36f9f6`）+ 深墨图标；链接、选中描边、当前标记改为亮青 / 亮粉。
    - `--dsw-shadow-lv1/lv1-blur/lv2/lv3` 换成粉色 + 青色双层霓虹光晕（作用于 Toast、HoverCard、审批面板）。
@@ -78,7 +78,7 @@ DSH 的 `ui-theme` 设置异步加载，且每次宿主设置快照刷新（改�
 
 ## 映射与取舍
 
-不是套用 Rainglow 的通用映射，而是逐主题精调锚点后由 `tools/token-builder.mjs` 生成完整 180 令牌：
+不是套用 Rainglow 的通用映射，而是逐主题精调锚点后由 `tools/token-builder.mjs` 生成完整 185 令牌：
 
 | 来源字段（VS Code 主题） | 映射到 DSH |
 |---|---|
@@ -88,6 +88,8 @@ DSH 的 `ui-theme` 设置异步加载，且每次宿主设置快照刷新（改�
 | 主题霓虹色（Fluoromachine `#fc199a`、84 `#ff7edb`、Blues `#4ce9d9`） | `state-business-primary`（选中、焦点环、当前标记）、`border-selected`、交互底色与渐变（全部经 `ensureContrastOn` ≥ 4.5:1） |
 | `gitDecoration` / `editorGutter` / 主题霓虹调色板 | 成功（青/绿）、错误（红/粉）、警告（黄）、完成（紫）、链接 |
 | `tokenColors` 的 comment / string / number / constant / keyword / function / variable / tag / link 作用域 | 11 个 `--shiki-*` 令牌，以及 JSON 树、引用卡片颜色 |
+
+- **macOS 窗口态侧栏**：每款主题的 `--dsw-specific-sidebar-tint` 等于不透明的侧栏底色（`--dsw-specific-sidebar-fill`），4 个 `--dsw-specific-sidebar-wash-*` 为 `rgba(0, 0, 0, 0)`。这样在 macOS 非全屏时侧栏列不会透出桌面壁纸的毛玻璃色，窗口态与全屏保持同一深紫/深青侧栏色。
 
 **对原主题颜色的小幅可读性调整**（均记录在案）：
 
@@ -111,7 +113,7 @@ node test/verify.mjs
 
 - `themes.source.json`：4 个主题的原始 `colors` 与 `tokenColors` 摘要（含 Fluoromachine 内部 `name: "SynthWave 84"` 这一事实）。
 - `src/palettes.mjs`：4 套基础调色板锚点 + 2 个发光变体参数（主色、墨色、发光色）。
-- `tools/token-builder.mjs`：颜色工具、`makeTokens()`（180 令牌）与 `applyGlow()`（加 4 个阴影令牌并覆盖强调/墨色）。
+- `tools/token-builder.mjs`：颜色工具、`makeTokens()`（185 令牌）与 `applyGlow()`（加 4 个阴影令牌并覆盖强调/墨色，共 189 个）。
 
 ## 验证
 
@@ -134,7 +136,7 @@ PASS  restart restores the saved Synthwave theme; explicit durable Appearance pr
 PASS  choosing a built-in appearance in Settings is remembered across reloads
 PASS  disposal restores the previous preference, removes the glow attribute and keeps the saved choice
 PASS  duplicate theme ids abort before any partial registration
-PASS  token maps: 180 tokens per classic theme, 184 for glow variants, all well-formed — 6 themes, 1088 token values, 146 required DSH tokens covered
+PASS  token maps: 185 tokens per classic theme, 189 for glow variants, all well-formed — 6 themes, 1118 token values, 146 required DSH tokens covered
 PASS  curated anchors match the four source palettes and the two glow interpretations
 PASS  readability floors: text and control pairs across all six themes — 204 pair checks pass; lowest: label-on-color 3.46, toast-action 4.65
 PASS  coexistence with dsh-theme-rainglow: most recent pick owns the theme, adoption re-asserts only the owner — raiglow owns → Synthwave passive → card click claims → raiglow pick reclaims → glow → built-in

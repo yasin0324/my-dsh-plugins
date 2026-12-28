@@ -7,11 +7,11 @@
 | 插件目录 | 名称 | 说明 |
 |---|---|---|
 | [`dsh-project-inbox`](./dsh-project-inbox) | **项目收件箱** | 把会话浏览区改成按工作区归组的项目文件夹：置顶会话在上，活跃会话收进可折叠项目文件夹，已收尾会话默认折叠在底部；支持稍后提醒、已归档、工作区筛选、标题与消息搜索、撤销和本地持久化。保留 DSH 原生外框与设置；关闭插件即恢复原生侧边栏。 |
-| [`dsh-theme-rainglow`](./dsh-theme-rainglow) | **Rainglow 主题合集** | 把 VS Code 扩展 Rainglow 1.5.2 的**全部 325 款主题**（109 浅色 / 109 深色 / 107 高对比）移植为 DSH 客户端主题。每款 180 个令牌，覆盖界面、侧栏、代码高亮、终端底色、onboarding 与 thinking 渐变；设置 → 通用 提供可搜索/筛选的主题选择器，点选即时换肤且面板保持展开，方便连续试色对比；选择持久化并跨重启恢复，默认应用手工精调的 Heroku Light。 |
-| [`dsh-theme-synthwave`](./dsh-theme-synthwave) | **Synthwave 主题合集** | 把本机 Synthwave 系 VS Code 主题搬进 DSH：Synthwave x Fluoromachine（及霓虹发光变体）、SynthWave '84（及 Neon Dreams 变体）、SynthWave '84 Blues、Synthwave x Fluoromachine & epic animations，共 6 款暗色主题。设置 → 通用 提供 6 张常驻预览卡片，点击即时换肤、无需展开收起；支持与 Rainglow 包同时启用（最近一次选择生效，新启用未点选前不抢主题）与宿主回退保护。 |
+| [`dsh-theme-rainglow`](./dsh-theme-rainglow) | **Rainglow 主题合集** | 把 VS Code 扩展 Rainglow 1.5.2 的**全部 325 款主题**（109 浅色 / 109 深色 / 107 高对比）移植为 DSH 客户端主题。每款 185 个令牌（含 macOS 窗口态不透明侧栏令牌），覆盖界面、侧栏、代码高亮、终端底色、onboarding 与 thinking 渐变；设置 → 通用 提供可搜索/筛选的主题选择器，点选即时换肤且面板保持展开，方便连续试色对比；选择持久化并跨重启恢复，默认应用手工精调的 Heroku Light；macOS 非全屏时侧栏保持不透明主题色，不透出桌面壁纸。 |
+| [`dsh-theme-synthwave`](./dsh-theme-synthwave) | **Synthwave 主题合集** | 把本机 Synthwave 系 VS Code 主题搬进 DSH：Synthwave x Fluoromachine（及霓虹发光变体）、SynthWave '84（及 Neon Dreams 变体）、SynthWave '84 Blues、Synthwave x Fluoromachine & epic animations，共 6 款暗色主题。设置 → 通用 提供 6 张常驻预览卡片，点击即时换肤、无需展开收起；支持与 Rainglow 包同时启用（最近一次选择生效，新启用未点选前不抢主题）与宿主回退保护；macOS 非全屏时侧栏保持不透明主题色。 |
 | [`dsh-usage-dock`](./dsh-usage-dock) | **用量与余额** | 右下角常驻的用量与余额面板：正常会话默认展开，新建会话起始页默认收起；显示余额、今日与累计消费、今日与总 Token、调用次数；去掉价格表与可消耗 Token 估算。按聊天区域可用留白自动收起，圆形切换按钮始终固定在右下角诊断按钮上方，展开时也保留，点击即可收起或展开。 |
 
-> 早期单独发布的 `dsh-theme-heroku-light` 已并入 `dsh-theme-rainglow`（其 180 个精调令牌作为 Heroku Light 的覆盖集原样保留），不再单独提供，避免主题 id 冲突。
+> 早期单独发布的 `dsh-theme-heroku-light` 已并入 `dsh-theme-rainglow`（其 185 个精调令牌作为 Heroku Light 的覆盖集保留），不再单独提供，避免主题 id 冲突。
 
 ## 安装
 
@@ -46,7 +46,7 @@ my-dsh-plugins/
     ├── themes.source.json         # 从 Rainglow 1.5.2 提取的紧凑源语料（325×130 色 + 9 语法色）
     ├── src/
     │   ├── client.template.js     # 可维护源码（含颜色工具、buildTokens、UI、CSS、生命周期）
-    │   └── heroku-light.overrides.json  # Heroku Light 手工精调的 180 个令牌
+    │   └── heroku-light.overrides.json  # Heroku Light 手工精调的 185 个令牌
     ├── tools/
     │   ├── extract-source.mjs     # 从已安装的 VS Code 扩展提取 themes.source.json
     │   └── build-client.mjs       # 合成 client.js
@@ -90,9 +90,9 @@ node --check client.js && node --check index.js
 node test/verify.mjs
 ```
 
-Rainglow 主题插件的离线校验结果：**19/19 通过**（含归属协调、延迟 adopt 回声、卸载交接用例）——清单与显示资源、325 款主题语料与扩展一致性、注册与默认 Heroku Light、尊重宿主显式内置外观偏好、选择器应用与持久化、重启恢复、启动时宿主 `adopt()` 竞态下不覆盖保存的 Rainglow 选择、外观里手动切内置外观被记住、关闭插件恢复原偏好并交接归属、重复主题 id 预检零泄漏、选择器点选后保持展开且 Esc 收起并归还焦点、325×180 令牌完整与格式、明暗与底色亮度一致、Heroku Light 精调覆盖、17 组文字/控件对比度下限（10,400 次配对）、语法色与源 `tokenColors` 一致。
+Rainglow 主题插件的离线校验结果：**19/19 通过**（含归属协调、延迟 adopt 回声、卸载交接用例）——清单与显示资源、325 款主题语料与扩展一致性、注册与默认 Heroku Light、尊重宿主显式内置外观偏好、选择器应用与持久化、重启恢复、启动时宿主 `adopt()` 竞态下不覆盖保存的 Rainglow 选择、外观里手动切内置外观被记住、关闭插件恢复原偏好并交接归属、重复主题 id 预检零泄漏、选择器点选后保持展开且 Esc 收起并归还焦点、325×185 令牌完整与格式、明暗与底色亮度一致、Heroku Light 精调覆盖、17 组文字/控件对比度下限（10,400 次配对）、语法色与源 `tokenColors` 一致。
 
-Synthwave 主题插件的离线校验结果：**15/15 通过**——清单与显示资源、4 款源主题语料（JSONC 解析）、6 款主题注册与默认 Fluoromachine、常驻卡片网格/即时应用/发光属性跟随、另一主题包持有归属时保持被动、延迟 adopt 回声下不丢归属、宿主 adopt 竞态与发光层恢复、重启恢复与显式内置偏好尊重、内置外观点击持久化、关闭恢复与发光层清理并交接归属、重复 id 预检、180/184 令牌完整与格式、精调锚点与源调色板一致、19 组对比度下限（204 次配对）、与 Rainglow 包的归属交接集成测试。
+Synthwave 主题插件的离线校验结果：**15/15 通过**——清单与显示资源、4 款源主题语料（JSONC 解析）、6 款主题注册与默认 Fluoromachine、常驻卡片网格/即时应用/发光属性跟随、另一主题包持有归属时保持被动、延迟 adopt 回声下不丢归属、宿主 adopt 竞态与发光层恢复、重启恢复与显式内置偏好尊重、内置外观点击持久化、关闭恢复与发光层清理并交接归属、重复 id 预检、185/189 令牌完整与格式（共 1,118 个值）、精调锚点与源调色板一致、19 组对比度下限（204 次配对）、与 Rainglow 包的归属交接集成测试。
 
 ```bash
 cd ~/Desktop/my-dsh-plugins/dsh-theme-synthwave && node test/verify.mjs

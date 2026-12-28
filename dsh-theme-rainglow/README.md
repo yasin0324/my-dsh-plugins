@@ -1,6 +1,6 @@
 # dsh-theme-rainglow
 
-把 VS Code 扩展 **Rainglow**（`daylerees.rainglow@1.5.2`）的 **全部 325 款主题**搬进 DeepSeek Harness（DSH）。本插件取代之前的单主题插件 `dsh-theme-heroku-light`：Heroku Light 手工精调的 180 个令牌继续沿用（其中 `--dsw-alias-state-warn-label` 为可读性由 `#c48405` 调深为 `#966504`），其余 324 款由统一映射器从原始主题 JSON 生成。
+把 VS Code 扩展 **Rainglow**（`daylerees.rainglow@1.5.2`）的 **全部 325 款主题**搬进 DeepSeek Harness（DSH）。本插件取代之前的单主题插件 `dsh-theme-heroku-light`：Heroku Light 手工精调的 185 个令牌继续沿用（原 180 个中 `--dsw-alias-state-warn-label` 为可读性由 `#c48405` 调深为 `#966504`，另补 5 个 macOS 窗口态侧栏令牌），其余 324 款由统一映射器从原始主题 JSON 生成。
 
 ![Rainglow 主题选择器示意](docs/preview.svg)
 
@@ -10,7 +10,7 @@
 |---|---|
 | 主题数 | **325** = 109 款浅色 + 109 款深色 + 107 款高对比（Contrast） |
 | 主题 id | `rainglow-<文件名>`，例如 `rainglow-heroku-light`、`rainglow-absent`、`rainglow-absent-contrast` |
-| 每款令牌 | **180** 个：146 个 `--dsw-alias-*`（135 个 DSH 声明 + 7 个组件直读别名 + 4 个 onboarding 别名）、18 个 `--dsw-specific-*`/菜单表面、11 个 `--shiki-*`、5 个渐变与思考渐淡值 |
+| 每款令牌 | **185** 个：146 个 `--dsw-alias-*`（135 个 DSH 声明 + 7 个组件直读别名 + 4 个 onboarding 别名）、23 个 `--dsw-specific-*`/菜单表面（含 5 个 macOS 窗口态侧栏令牌：不透明 `sidebar-tint` + 4 个透明 wash）、11 个 `--shiki-*`、5 个渐变与思考渐淡值 |
 | 明暗判定 | 按 `editor.background` 相对亮度计算，不盲信文件里的 `type`（`friction-light.json` 标成 `dark` 但底色为白，已正确归为浅色） |
 | 选择界面 | 设置 → 通用 → **Rainglow 主题**：可搜索、按 全部/浅色/深色/高对比 筛选、点击即时生效；原生按钮列表 + `aria-pressed`，Esc 关闭并把焦点还给选择按钮 |
 | 持久化 | 选择写入 `localStorage`（本包键 `dsh.rainglow.selected`，主题家族归属键 `dsh.theme.family`），启动时恢复；在 设置 → 外观 里选择 浅色/深色/跟随系统 也会被记住，不会在重载或宿主设置刷新后被抢回 |
@@ -70,7 +70,7 @@ DSH 的 `ui-theme` 设置是异步加载的，而且每次宿主设置快照刷�
 
 ## 映射原理
 
-`client.js` 在加载时用 `buildTokens(theme)` 从每款主题的 `colors`（130 个键）和 `tokenColors`（9 个语法作用域）推导出 180 个 DSH 令牌。
+`client.js` 在加载时用 `buildTokens(theme)` 从每款主题的 `colors`（130 个键）和 `tokenColors`（9 个语法作用域）推导出 185 个 DSH 令牌。
 
 **锚点来源（VS Code 主题字段）**
 
@@ -91,7 +91,8 @@ DSH 的 `ui-theme` 设置是异步加载的，而且每次宿主设置快照刷�
 - 文字阶梯：主文字在 **底色、三层抬升表面、overlay、侧栏** 六种表面上都保证 ≥ 4.5:1；次级文字在底色/抬升表面/侧栏 ≥ 4.5:1；三级文字在同样表面 ≥ 3.5:1；说明文字 ≥ 2.8:1（`ensureContrastOn` 只在不足时向黑/白微调，不改变原色相）。
 - 控件与状态对：`state-business-primary`（用于高亮筛选胶囊文字、当前标记、焦点环）在其 `state-business-tertiary` 浅底及抬升表面/底色上 ≥ 4.5:1；`state-warn-label` 在警告浅底、底色、抬升表面上 ≥ 4.5:1；主按钮/Toast 文字在强调色上 ≥ 4.5:1；Toast 动作文字 ≥ 4.5:1；hovercard/tooltip 白字 ≥ 4.5:1（深墨表面 `surfaceForWhite` 保证白字 ≥ 7:1）；文件预览文字与代码正文各 ≥ 4.5:1。
 - 遮罩、滚动条、diff 底色、卡片、插画、菜单表面、气泡、onboarding 四段渐变、thinking 渐淡均由锚点混色/加透明度生成；按钮、开关、状态色直接取原主题。
-- **Heroku Light 例外**：不走通用映射，使用 `src/heroku-light.overrides.json` 中手工精调的 180 个令牌（其余 179 个与上一版逐字节一致；`--dsw-alias-state-warn-label` 为让 11px 高对比徽标达到 4.5:1 由 `#c48405` 调深为 `#966504`）。
+- **Heroku Light 例外**：不走通用映射，使用 `src/heroku-light.overrides.json` 中手工精调的 185 个令牌（原 180 个中仅 `--dsw-alias-state-warn-label` 为让 11px 高对比徽标达到 4.5:1 由 `#c48405` 调深为 `#966504`，其余 179 个逐字节沿用；另新增 5 个 macOS 窗口态侧栏令牌：`--dsw-specific-sidebar-tint` = `#e4e4f5`，4 个 wash 为透明）。
+- **macOS 窗口态侧栏（非全屏）**：DSH 在 macOS 非全屏时把侧栏列做成透出桌面毛玻璃，背景由 `--dsw-specific-sidebar-tint` 与上下 wash 渐变组成（全屏时才盖不透明的 `--dsw-specific-sidebar-fill`）。若只改 `sidebar-fill`，窗口态会透出壁纸导致颜色发灰/发黄。本插件给每款主题把 `--dsw-specific-sidebar-tint` 设为与 `sidebar-fill` 相同的不透明颜色，并把 `--dsw-specific-sidebar-wash-top/-top-clear/-bottom/-bottom-clear` 全部置为 `rgba(0, 0, 0, 0)`，因此窗口态与全屏侧栏颜色一致。
 - 主题 `colorScheme` 取 `editor.background` 亮度判定，交给 DSH 的 `theme.register` 切换明/暗底层属性；令牌以内联 CSS 变量写到 `body`，不替换任何 DSH 组件或样式表。
 
 ## 重新构建
@@ -109,7 +110,7 @@ node test/verify.mjs
 ```
 
 - `tools/extract-source.mjs`：读取 `contributes.themes`（325 条），按 9 个 `tokenColors` 作用域取前景色，未登记的 `goldfish-contrast.json` 自动排除；输出紧凑数组格式（130 个键只存一次）。
-- `tools/build-client.mjs`：校验 325 个主题与 180 个覆盖令牌后替换模板占位符生成 `client.js`。
+- `tools/build-client.mjs`：校验 325 个主题与 185 个覆盖令牌后替换模板占位符生成 `client.js`。
 - 安装后的目录是链接，改完 `client.js` 后在插件页对条目点一下启用（或重载页面）即可加载新版本。
 
 ## 验证
@@ -136,14 +137,14 @@ PASS  picker stays open after choosing; Esc closes and returns focus to the pick
 PASS  stays passive while another theme pack owns the active theme — other pack passive; picker reclaims ownership
 PASS  deferred adopt after a host ui-theme write (font change) does not surrender ownership — pending write → deferred adopt reset → re-assert; saved & family intact
 PASS  dispose hands ownership to the other pack when the restored previous theme belongs to it — restored other-pack theme → family handed back to dsh-theme-synthwave
-PASS  all 325 themes have a complete 180-token map with well-formed values — 58,500 values; 146 required DSH tokens covered
+PASS  all 325 themes have a complete 185-token map with well-formed values — 60,125 values; 146 required DSH tokens covered
 PASS  colorScheme matches the rendered background brightness — 109 light / 216 dark
 PASS  Heroku Light keeps the hand-tuned override set (warn label darkened for 4.5:1)
 PASS  readability floors: text and control pairs across all 325 themes — 10,400 pair checks pass; lowest: label-caption 2.46, hovercard-state-error 3.00
 PASS  syntax palette follows each theme's tokenColors — six core scopes match source for all 325 themes
 ```
 
-测试用沙箱加载真实 `client.js`，用假 `theme` / `configForms` / `slots` 服务模拟真实 `ThemeRuntime.adopt()` 的先后顺序（宿主 adopt 先于插件设置订阅者），跑通注册、切换、持久化、宿主回退恢复、宿主自写队列落定后的延迟 adopt 回声、内置外观点击、关闭恢复与归属交接、重复 id 预检、选择器点选后保持展开与 Esc 收起归还焦点、与其他主题包的归属协调等流程；并逐主题检查 180 个令牌与 17 组文字/控件对比度下限（共 10,400 次配对检查）。实机 UI 渲染（选择器外观、滚动、悬停、屏幕阅读器播报）因本机未授予屏幕录制权限未能截图核验，以安装后的实际窗口为准。
+测试用沙箱加载真实 `client.js`，用假 `theme` / `configForms` / `slots` 服务模拟真实 `ThemeRuntime.adopt()` 的先后顺序（宿主 adopt 先于插件设置订阅者），跑通注册、切换、持久化、宿主回退恢复、宿主自写队列落定后的延迟 adopt 回声、内置外观点击、关闭恢复与归属交接、重复 id 预检、选择器点选后保持展开与 Esc 收起归还焦点、与其他主题包的归属协调等流程；并逐主题检查 185 个令牌与 17 组文字/控件对比度下限（共 10,400 次配对检查）。实机 UI 渲染（选择器外观、滚动、悬停、屏幕阅读器播报）因本机未授予屏幕录制权限未能截图核验，以安装后的实际窗口为准。
 
 ## 已知边界
 
@@ -165,7 +166,7 @@ PASS  syntax palette follows each theme's tokenColors — six core scopes match 
 | `index.js` | Host 侧空实现 |
 | `client.js` | 生成产物：映射器、325 款主题、设置行组件、宿主 adopt 感知的持久化逻辑 |
 | `src/client.template.js` | 可维护源码：颜色工具、`buildTokens`、UI 组件、CSS、插件生命周期 |
-| `src/heroku-light.overrides.json` | Heroku Light 手工精调的 180 令牌（`{ "rainglow-heroku-light": { … } }`） |
+| `src/heroku-light.overrides.json` | Heroku Light 手工精调的 185 令牌（`{ "rainglow-heroku-light": { … } }`） |
 | `themes.source.json` | 从 Rainglow 1.5.2 提取的紧凑语料（325 主题 × 130 色值 + 9 语法色） |
 | `tools/extract-source.mjs`、`tools/build-client.mjs` | 语料提取与客户端打包脚本 |
 | `test/verify.mjs` | 19 项离线校验 |

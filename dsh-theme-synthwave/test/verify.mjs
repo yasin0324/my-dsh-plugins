@@ -490,7 +490,7 @@ check('duplicate theme ids abort before any partial registration', () => {
 
 /* ---------------- token invariants ---------------- */
 
-check('token maps: 180 tokens per classic theme, 184 for glow variants, all well-formed', () => {
+check('token maps: 185 tokens per classic theme, 189 for glow variants, all well-formed', () => {
   const themes = [...synthwaveThemes().values()]
   assert.equal(themes.length, 6)
   const required = [
@@ -506,7 +506,7 @@ check('token maps: 180 tokens per classic theme, 184 for glow variants, all well
   for (const theme of themes) {
     const isGlow = theme.id.endsWith('-glow')
     const names = Object.keys(theme.tokens)
-    assert.equal(names.length, isGlow ? 184 : 180, `${theme.id}: ${names.length}`)
+    assert.equal(names.length, isGlow ? 189 : 185, `${theme.id}: ${names.length}`)
     for (const extra of shadowKeys) {
       assert.equal(extra in theme.tokens, isGlow, `${theme.id}: ${extra}`)
       if (isGlow) assert.match(theme.tokens[extra], /rgba\(/, `${theme.id}: ${extra} should be a neon shadow`)
@@ -522,6 +522,12 @@ check('token maps: 180 tokens per classic theme, 184 for glow variants, all well
       assert.ok(parseColor(theme.tokens[name]), `${theme.id} ${name} not a solid color`)
     }
     assert.equal(luminance(theme.tokens['--dsw-alias-bg-base']) < 0.4, true, `${theme.id}: dark background expected`)
+    /* macOS windowed sidebar: opaque tint equal to the fullscreen fill, no vibrancy washes. */
+    assert.equal(theme.tokens['--dsw-specific-sidebar-tint'], theme.tokens['--dsw-specific-sidebar-fill'], `${theme.id}: sidebar tint must equal the opaque sidebar fill`)
+    assert.equal(parseColor(theme.tokens['--dsw-specific-sidebar-tint']).a, 1, `${theme.id}: sidebar tint must be opaque`)
+    for (const wash of ['--dsw-specific-sidebar-wash-top', '--dsw-specific-sidebar-wash-top-clear', '--dsw-specific-sidebar-wash-bottom', '--dsw-specific-sidebar-wash-bottom-clear']) {
+      assert.equal(theme.tokens[wash], 'rgba(0, 0, 0, 0)', `${theme.id}: ${wash} must be transparent`)
+    }
     total += names.length
   }
   return `${themes.length} themes, ${total} token values, ${required.length} required DSH tokens covered`

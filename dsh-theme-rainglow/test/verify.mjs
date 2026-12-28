@@ -539,7 +539,7 @@ function contrast(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
-check('all 325 themes have a complete 180-token map with well-formed values', () => {
+check('all 325 themes have a complete 185-token map with well-formed values', () => {
   const themes = [...themeTokens().values()]
   const required = [
     ...(fs.existsSync(path.join(DSH_STYLES, 'design-platform.css'))
@@ -553,7 +553,7 @@ check('all 325 themes have a complete 180-token map with well-formed values', ()
   let checkedKeys = 0
   for (const theme of themes) {
     const names = Object.keys(theme.tokens)
-    assert.equal(names.length, 180, `${theme.id}: expected 180 tokens, got ${names.length}`)
+    assert.equal(names.length, 185, `${theme.id}: expected 185 tokens, got ${names.length}`)
     for (const name of names) {
       const value = theme.tokens[name]
       assert.equal(typeof value, 'string', `${theme.id} ${name}: not a string`)
@@ -566,9 +566,15 @@ check('all 325 themes have a complete 180-token map with well-formed values', ()
     for (const name of ['--dsw-alias-bg-base', '--dsw-alias-label-primary', '--dsw-alias-brand-primary', '--dsw-alias-border-l3']) {
       assert.ok(parseColor(theme.tokens[name]), `${theme.id} ${name}: not a solid color (${theme.tokens[name]})`)
     }
+    /* macOS windowed sidebar: opaque tint equal to the fullscreen sidebar fill, no vibrancy washes. */
+    assert.equal(theme.tokens['--dsw-specific-sidebar-tint'], theme.tokens['--dsw-specific-sidebar-fill'], `${theme.id}: sidebar tint must equal the opaque sidebar fill`)
+    assert.equal(parseColor(theme.tokens['--dsw-specific-sidebar-tint']).a, 1, `${theme.id}: sidebar tint must be opaque`)
+    for (const wash of ['--dsw-specific-sidebar-wash-top', '--dsw-specific-sidebar-wash-top-clear', '--dsw-specific-sidebar-wash-bottom', '--dsw-specific-sidebar-wash-bottom-clear']) {
+      assert.equal(theme.tokens[wash], 'rgba(0, 0, 0, 0)', `${theme.id}: ${wash} must be transparent`)
+    }
   }
   assert.equal(themes.length, 325)
-  return `${themes.length} themes × 180 tokens = ${checkedKeys}; ${required.length} required DSH tokens covered`
+  return `${themes.length} themes × 185 tokens = ${checkedKeys}; ${required.length} required DSH tokens covered`
 })
 
 check('colorScheme matches the rendered background brightness', () => {
@@ -584,7 +590,7 @@ check('Heroku Light keeps the hand-tuned override set (warn label darkened for 4
   const themes = themeTokens()
   const heroku = themes.get('rainglow-heroku-light')
   const tuned = overrides['rainglow-heroku-light']
-  assert.equal(Object.keys(tuned).length, 180)
+  assert.equal(Object.keys(tuned).length, 185)
   assert.deepEqual(JSON.parse(JSON.stringify(heroku.tokens)), tuned, 'registered tokens must equal the hand-tuned override')
   assert.equal(tuned['--dsw-alias-bg-base'], '#f7f7fc')
   assert.equal(tuned['--dsw-alias-brand-primary'], '#585480')

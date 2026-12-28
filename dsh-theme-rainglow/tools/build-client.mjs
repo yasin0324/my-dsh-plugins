@@ -16,7 +16,7 @@ for (const marker of ['/*__RAINGLOW_DATA__*/null', '/*__RAINGLOW_OVERRIDES__*/nu
   if (!template.includes(marker)) throw new Error(`template marker missing: ${marker}`)
 }
 if (source.themes.length !== 325) throw new Error(`expected 325 themes, got ${source.themes.length}`)
-if (Object.keys(overrides).length !== 1 || Object.keys(overrides['rainglow-heroku-light'] ?? {}).length !== 180) throw new Error('expected one override entry with 180 tokens for rainglow-heroku-light')
+if (Object.keys(overrides).length !== 1 || Object.keys(overrides['rainglow-heroku-light'] ?? {}).length !== 185) throw new Error('expected one override entry with 185 tokens for rainglow-heroku-light')
 
 const json = JSON.stringify(source)
 const out = template
